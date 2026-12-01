@@ -6,6 +6,8 @@ DEFAULTS = {
     "wo_per_month": 120,
     "proposal_rate": 10, "proposal_approval": 90, "invoice_approval": 95,
     "proposal_review_days": 3, "invoice_review_days": 3,   # average activity days from submission to the Subscriber's decision
+    "proposal_hold": 0, "invoice_hold": 0,   # % of proposals and invoices the Subscriber puts On Hold at first review, then decides after the hold wait (B-120)
+    "proposal_hold_days": 3, "invoice_hold_days": 3,   # activity days a Subscriber decision waits after a person put the item On Hold (B-112)
     "sub_notes": 2.0, "prov_notes": 3.0,
     "late_checkin": 15, "late_days": 2,
     "time_on_site_hrs": 2.0, "pay_days": 30, "multi_tech": 5, "emergency_hours": 8, "decline": 0, "reassign": 0, "invoice_rate_flaw": 0, "invoice_hours_flaw": 0, "no_show": 0, "reschedule": 0, "first_time_fix": 80,

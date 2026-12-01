@@ -3,11 +3,11 @@ import datetime as dt
 
 
 def issues(issue_list):
-    """Flatten the dashboard issue list (problems with no trade or no CategoryId are skipped, since a create needs both; GET .../storedashboards/{id}/issuelist) to one dict per problem."""
+    """Flatten the dashboard issue list (problems with no trade or no category name are skipped; a missing CategoryId is left out of the create and the server resolves it from the name, B-83; GET .../storedashboards/{id}/issuelist) to one dict per problem."""
     return [{"problem_type": pt["Name"], "item": it["Name"], "problem": p["Name"], "trade": p["Trade"],
              "trade_id": p["TradeId"], "priority": p["Priority"], "category": p["Category"]["Default"],
-             "category_id": p["CategoryId"], "nte": float(p["Nte"] or 0), "attach_required": p.get("RequireAttachment") == "required"}
-            for pt in issue_list["ProblemTypes"] for it in pt["Items"] for p in it["Problems"] if p["Trade"] and p.get("CategoryId")]
+             "category_id": p.get("CategoryId") or None, "nte": float(p["Nte"] or 0), "attach_required": p.get("RequireAttachment") == "required"}
+            for pt in issue_list["ProblemTypes"] for it in pt["Items"] for p in it["Problems"] if p["Trade"] and (p.get("Category") or {}).get("Default")]
 
 
 def rank_one_trades(get, subscriber_id, provider_id, location_id):
@@ -40,7 +40,7 @@ def payload(issue, loc, header_id, area_id, scheduled, now, test=False):
     body = {
         "ContractInfo": {"SubscriberId": loc["subscriber_id"], "LocationId": loc["id"], "StoreId": loc["store_id"],
                          "TradeName": issue["trade"], "TradeId": issue["trade_id"]},
-        "Category": issue["category"], "CategoryId": issue["category_id"], "Priority": issue["priority"],
+        "Category": issue["category"], **({"CategoryId": issue["category_id"]} if issue["category_id"] else {}), "Priority": issue["priority"],
         "Nte": issue["nte"],
         "CallDate": now.strftime(f), "ScheduledDate": scheduled.strftime(f),
         "Description": f"{issue['problem']} - {issue['item']}", "ProblemCode": issue["problem"],

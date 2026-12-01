@@ -367,3 +367,20 @@ def test_generic_issue_labels_are_not_quoted_in_notes():
     for i in range(80):
         for sit in ("unsatisfactory", "low_stars"):
             assert "Other Issues" not in content.note("subscriber", sit, ctx, random.Random(i))
+
+
+def test_b83_a_problem_with_no_category_id_is_kept_and_created_by_category_name():
+    import json
+    from pathlib import Path
+    from sc_activity_agent import generator
+    il = json.loads((Path(__file__).parent / "fixtures" / "issuelist.json").read_text())
+    problems = [p for pt in il["ProblemTypes"] for it in pt["Items"] for p in it["Problems"]]
+    problems[0].pop("CategoryId"); problems[1]["CategoryId"] = None; problems[2]["Category"] = {"Default": ""}
+    got = generator.issues(il)
+    assert len(got) == len([p for p in problems if p["Trade"]]) - 1   # only the one with no category name at all is dropped
+    bare = [i for i in got if i["category_id"] is None]
+    assert len(bare) == 2
+    now = __import__("datetime").datetime(2026, 12, 1, 9)
+    body = generator.payload(bare[0], {"subscriber_id": 1, "id": 2, "store_id": "S"}, 3, 4, now, now)
+    assert "CategoryId" not in body and body["Category"] == bare[0]["category"]
+    assert generator.payload({**bare[0], "category_id": 14349}, {"subscriber_id": 1, "id": 2, "store_id": "S"}, 3, 4, now, now)["CategoryId"] == 14349

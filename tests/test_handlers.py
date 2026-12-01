@@ -1241,3 +1241,58 @@ def test_a_user_rejection_gives_the_revised_proposal_its_own_review_wait(tmp_pat
     rows = s.db.execute("SELECT kind, due_at, payload FROM steps WHERE kind LIKE 'proposal%' ORDER BY seq").fetchall()
     added = [(a, b) for a, b in zip(rows[2:], rows[3:]) if a["kind"] == "proposal_create" and b["kind"] == "proposal_decide"]
     assert added and all(json.loads(b["payload"])["after_days"] >= 1 and b["due_at"] > a["due_at"] for a, b in added)
+
+
+def _held_run(tmp_path, kind, status):
+    """One decide step against an item a person put On Hold: (store, calls, step rows of that kind after the run)."""
+    s = setup(tmp_path)
+    calls = []
+    sub = FakeApp("sub", calls)
+    sub.pstatus, sub.istatus = (status, "OPEN") if kind == "proposal_decide" else ("Pending", status)
+    rt = Runtime(s, {1: sub, 2: FakeApp("prov", calls)}, random.Random(1))
+    plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 100 if kind == "proposal_decide" else 0})
+    add_plan(s, "HQ-NYC", "HVAC", 5001, plan, CTX, NOW)
+    s.db.execute("UPDATE work_orders SET ctx=json_set(ctx,'$.invoice_id',777,'$.proposal_id',888)")
+    s.db.commit()
+    return s, rt, calls
+
+
+def test_a_proposal_or_invoice_a_person_put_on_hold_is_decided_later_not_now_and_never_twice(tmp_path):
+    for kind, status, write in (("proposal_decide", "On Hold", "/proposals/"), ("invoice_decide", "ON HOLD", "/invoices/")):
+        s, rt, calls = _held_run(tmp_path / kind, kind, status)
+        wo = _row(s)
+        before = s.db.execute("SELECT * FROM steps WHERE kind=? ORDER BY seq", (kind,)).fetchone()
+        n = s.db.execute("SELECT COUNT(*) FROM steps WHERE wo_id=?", (wo["id"],)).fetchone()[0]
+        h = make_handlers(rt)[kind]
+        h(None, wo, before)
+        assert not any(c[2] == "PUT" and write in c[3] for c in calls)   # no approve or reject while it is on hold
+        rows = s.db.execute("SELECT * FROM steps WHERE wo_id=? AND kind=? ORDER BY seq", (wo["id"], kind)).fetchall()
+        later = [r for r in rows if json.loads(r["payload"]).get("held")]
+        assert len(later) == 1 and later[0]["due_at"] > before["due_at"] and s.db.execute("SELECT COUNT(*) FROM steps WHERE wo_id=?", (wo["id"],)).fetchone()[0] == n + 1
+        h(None, wo, later[0])   # still on hold the second time: it decides anyway, it does not defer again
+        assert any(c[2] == "PUT" and write in c[3] for c in calls)
+        assert s.db.execute("SELECT COUNT(*) FROM steps WHERE wo_id=? AND kind=?", (wo["id"], kind)).fetchone()[0] == len(rows)
+
+
+def test_hold_sliders_put_the_item_on_hold_with_a_comment_then_decide_after_the_wait(tmp_path):
+    for kind, key, hold_path, status, approve in (("proposal_decide", "proposal_hold", "/proposals/888/onhold", "Pending", True),
+                                                  ("invoice_decide", "invoice_hold", "/invoices/777/onhold", "OPEN", True),
+                                                  ("invoice_decide", "invoice_hold", "/invoices/777/onhold", "OPEN", False)):
+        s, rt, calls = _held_run(tmp_path / f"{kind}{approve}", kind, status)
+        s.put("behavior", {key: 100})
+        wo = _row(s)
+        st = s.db.execute("SELECT * FROM steps WHERE kind=? ORDER BY seq", (kind,)).fetchone()
+        s.db.execute("UPDATE steps SET payload=? WHERE id=?", (json.dumps({"approve": approve}), st["id"]))
+        st = s.db.execute("SELECT * FROM steps WHERE id=?", (st["id"],)).fetchone()
+        h = make_handlers(rt)[kind]
+        h(None, wo, st)
+        held = [c for c in calls if c[2] == "PUT" and c[3] == hold_path]
+        decided = lambda: [c for c in calls if c[2] == "PUT" and c[3].rsplit("/", 1)[-1] in ("approve", "reject")]
+        if not approve and kind == "invoice_decide":
+            assert not held and decided()   # a rejection is never held (reject from hold is unverified on invoices)
+            continue
+        assert len(held) == 1 and not decided()
+        later = [r for r in s.db.execute("SELECT * FROM steps WHERE wo_id=? AND kind=?", (wo["id"], kind)) if json.loads(r["payload"]).get("held")]
+        assert len(later) == 1 and later[0]["due_at"] > st["due_at"]
+        h(None, wo, later[0])
+        assert len([c for c in calls if c[2] == "PUT" and c[3] == hold_path]) == 1 and decided()   # held once, then decided

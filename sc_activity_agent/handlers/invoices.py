@@ -4,7 +4,7 @@ import json
 
 from .. import content
 from ..client import ScError
-from .common import _iso, hold_decision, insert_steps, move_after, next_decision
+from .common import _iso, defer_held, hold_decision, insert_steps, move_after, next_decision, roll_hold
 
 
 def build(rt, call, ctx_of):
@@ -110,7 +110,13 @@ def build(rt, call, ctx_of):
                                     (wo["id"], step["seq"]))
                 rt.store.db.commit()
             return   # the user already decided; never overturn it
+        if (inv or {}).get("Status") == "ON HOLD" and defer_held(rt, wo, step, engine, "invoice_hold_days"):
+            return   # a person reviewed it and was not ready to decide: decide after the hold wait (B-112)
         flag = invoice_flag(wo, inv or {})
+        if p["approve"] and not flag and roll_hold(rt, step, "invoice_hold"):   # B-120: approve-only, reject from hold is unverified on invoices
+            call(wo, step, "PUT", f"/invoices/{c['invoice_id']}/onhold", params={"comments": content.note("subscriber", "invoice_hold", c, rt.rng)}, body={})
+            defer_held(rt, wo, step, engine, "invoice_hold_days")
+            return
         if p["approve"] and flag and (c.get("invoice_count") or 1) < 3:   # the plan meant to approve, but the invoice carries a flag: reject, and the provider resubmits
             p = {**p, "approve": False, "flaw": flag}
             snap = (lambda ts: engine.snap(ts, wo["location"])) if engine else (lambda ts: ts)

@@ -56,6 +56,26 @@ def next_decision(rt, wo, submitted, key):
     return planner.decision_at(submitted, k, c, _tz(rt, wo), rt.rng), k
 
 
+def roll_hold(rt, step, key):
+    """True when the Subscriber puts this decision On Hold at first review (setting `key`, a percentage). Never on the decision after a hold."""
+    c = {**planner.DEFAULTS, **rt.store.get("behavior", {})}
+    return not json.loads(step["payload"]).get("held") and rt.rng.random() * 100 < c[key]
+
+
+def defer_held(rt, wo, step, engine, key):
+    """A person put the proposal or invoice On Hold: they reviewed it and were not ready to decide. Put this decision back by the hold
+    wait (setting `key`, activity days) and decide then, even if it is still on hold. One deferral per decision (`held` in the payload)."""
+    p = json.loads(step["payload"])
+    if p.get("held"):
+        return False
+    now = max(engine.clock() if engine else 0, step["due_at"])
+    due, k = next_decision(rt, wo, now, key)
+    snap = (lambda ts: engine.snap(ts, wo["location"])) if engine else (lambda ts: ts)
+    move_after(rt, wo, step["seq"], due - step["due_at"], snap)
+    insert_steps(rt.store, wo["id"], step["seq"], [(step["kind"], due, {**p, "held": True, "after_days": k})])
+    return True
+
+
 def hold_decision(rt, wo, step, kind, engine):
     """The review time counts from the real submission. When a retry, a pause or a gap made the submission late, move the planned
     decision (and everything after it) so the Subscriber still takes its planned number of activity days. Old plans have no after_days."""

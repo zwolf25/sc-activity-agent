@@ -95,6 +95,14 @@ T = {  # (role, situation) -> templates; {slots} filled from ctx
         "Not approving at this price. Please send a lower option.",
         "Not approving the {equipment} repair at this price. Please send a lower option.",
         "The proposal for the {area} area is higher than expected. Please revise."],
+    ("subscriber", "proposal_hold"): [
+        "Reviewed the proposal. Putting it on hold while we confirm the budget. We will decide soon.",
+        "Holding the {equipment} proposal for now. Waiting on approval from the store manager.",
+        "On hold. We need to check the proposal for the {area} area with the store before deciding."],
+    ("subscriber", "invoice_hold"): [
+        "Reviewed the invoice. Putting it on hold while we confirm the details. We will decide soon.",
+        "Holding the {equipment} invoice for now. Checking it against the work performed at {location}.",
+        "On hold. We need to confirm the work with the store before approving."],
     ("subscriber", "review"): [
         "Reviewed. Work looks good.",
         "Confirmed with the store, the {issue} is resolved."],

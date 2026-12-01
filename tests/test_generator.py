@@ -69,7 +69,9 @@ def test_daily_count_follows_the_activity_days():
     assert 12 < avg < 15   # 120 a month over 2 days a week, 4.2 weeks
 
 
-def test_issue_without_category_id_is_skipped():
+def test_issue_without_category_id_is_kept_with_its_category_name_and_one_with_no_name_is_skipped():
     prob = {"Name": "P", "Trade": "HVAC", "TradeId": 1, "Priority": "Normal", "Category": {"Default": "Repair"}, "Nte": 50}
     il = {"ProblemTypes": [{"Name": "T", "Items": [{"Name": "I", "Problems": [prob, {**prob, "Name": "Q", "CategoryId": 7}]}]}]}
-    assert [i["problem"] for i in g.issues(il)] == ["Q"]
+    il["ProblemTypes"][0]["Items"][0]["Problems"].append({**prob, "Name": "R", "Category": {"Default": ""}})
+    got = g.issues(il)
+    assert [(i["problem"], i["category_id"]) for i in got] == [("P", None), ("Q", 7)]   # B-83: the server resolves a missing id from the name

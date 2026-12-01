@@ -3,7 +3,7 @@ import json
 
 from .. import content
 from ..client import ScError
-from .common import hold_decision, insert_steps, move_after, next_decision
+from .common import defer_held, hold_decision, insert_steps, move_after, next_decision, roll_hold
 
 
 def build(rt, call, ctx_of):
@@ -45,6 +45,8 @@ def build(rt, call, ctx_of):
         status = r["value"][0]["Status"]["Primary"] if r and r.get("value") else None
         if status == "Approved" or (status == "Rejected" and not p["approve"]):
             return   # the user already did what the plan wanted (or something it can live with): carry on
+        if status == "On Hold" and defer_held(rt, wo, step, engine, "proposal_hold_days"):
+            return   # a person reviewed it and was not ready to decide: decide after the hold wait (B-112)
         if status == "Rejected":   # the user rejected a proposal the plan meant to approve: take the plan's rejection branch
             n = c.get("revisions", 0) + 1
             if n > 3:
@@ -59,6 +61,10 @@ def build(rt, call, ctx_of):
                 ("proposal_decide", due, {"approve": True, "after_days": k})])
             return
         call(wo, step, "PUT", f"/proposals/{pid}/assignWO", body=int(wo["sc_id"]))
+        if roll_hold(rt, step, "proposal_hold"):   # B-120: reviewed, not ready to decide; the decision comes after the hold wait (reject from hold verified on Prod)
+            call(wo, step, "PUT", f"/proposals/{pid}/onhold", body={"Comment": content.note("subscriber", "proposal_hold", c, rt.rng), "ActionSource": "Standard"})
+            defer_held(rt, wo, step, engine, "proposal_hold_days")
+            return
         text = content.note("subscriber", "proposal_ok" if p["approve"] else "proposal_no", c, rt.rng)
         if p["approve"]:
             call(wo, step, "PUT", f"/proposals/{pid}/approve",
