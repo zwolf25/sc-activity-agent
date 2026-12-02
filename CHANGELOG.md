@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.26.1 - 2026-12-02
+- Restart the agent after updating. Nothing pauses; plans already saved run as before.
+- Fixed: when a person had already answered a checklist question on a work order, the agent stopped answering the rest of the checklist (it read the refusal as "no checklist"). It now skips that question and answers the others. Only the "checklist is not found" refusal stops it.
+- Changed: the "Invoices put on hold %" slider now also holds invoices the Subscriber would reject. Reject from On Hold was checked on SB2 (2026-12-02): the invoice goes ON HOLD, then REJECTED.
+
 ## v0.26.0 - 2026-12-01
 - New: **proposals and invoices on hold.** When a person puts a proposal or invoice On Hold in ServiceChannel, the agent no longer approves it over them. It decides after a wait, 3 activity days on average (Behavior: "Average days to decide a proposal after it was put on hold", and the same for invoices). It waits once, then decides even if the item is still on hold.
 - New: two Behavior sliders, "Proposals put on hold %" and "Invoices put on hold %" (default 0). The Subscriber puts that share on hold with a comment that names the work order's equipment, area and location, then approves or rejects after the same wait. An invoice the agent would reject is never put on hold.

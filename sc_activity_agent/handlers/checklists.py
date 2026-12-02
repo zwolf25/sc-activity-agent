@@ -92,8 +92,10 @@ def build(rt, call, ctx_of):
         except ScError as e:
             if e.status == 0:
                 raise   # paused: stop answering
-            if '"ErrorCode":503' in str(getattr(e, "body", "")):
+            body = str(getattr(e, "body", ""))
+            if '"ErrorCode":503' in body and "is not found" in body:
                 raise NoChecklist   # the checklist is not active on this WO: every other question gets the same 503 (11 audit rows on Prod, 2026-11-06)
+            # any other refusal (a person already answered it, a picture is required) is one question only: go on to the next (B-112, SB2 2026-12-02)
         return True
 
     return answer_checklists

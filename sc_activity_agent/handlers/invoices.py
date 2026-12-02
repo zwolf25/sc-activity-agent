@@ -113,7 +113,7 @@ def build(rt, call, ctx_of):
         if (inv or {}).get("Status") == "ON HOLD" and defer_held(rt, wo, step, engine, "invoice_hold_days"):
             return   # a person reviewed it and was not ready to decide: decide after the hold wait (B-112)
         flag = invoice_flag(wo, inv or {})
-        if p["approve"] and not flag and roll_hold(rt, step, "invoice_hold"):   # B-120: approve-only, reject from hold is unverified on invoices
+        if roll_hold(rt, step, "invoice_hold"):   # B-120: any decision may be held first; reject from On Hold verified on SB2 2026-12-02
             call(wo, step, "PUT", f"/invoices/{c['invoice_id']}/onhold", params={"comments": content.note("subscriber", "invoice_hold", c, rt.rng)}, body={})
             defer_held(rt, wo, step, engine, "invoice_hold_days")
             return

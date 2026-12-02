@@ -900,6 +900,31 @@ def test_checklist_answers_stop_after_the_first_checklist_not_active_error(tmp_p
     assert len(posts) == 1   # the other questions of the same checklist would all get the same 503
 
 
+def test_checklist_answers_go_on_after_a_question_a_person_already_answered(tmp_path):
+    from sc_activity_agent.client import ScError
+    s = setup(tmp_path / "x")
+    posts = []
+
+    def call(user, method, path, params=None, body=None, **kw):
+        if path == "/checklists/detail":
+            return CHECKLIST
+        if path == "/checklists/CheckListResponse":
+            posts.append(1)
+            if len(posts) == 2:   # a person answered this one first (SB2 2026-12-02: 503 "already been answered for this attempt number")
+                raise ScError(400, '{"ErrorCodes":[503],"ErrorCode":503,"ErrorMessage":"The question has already been answered for this attempt number. QuestionId: 1"}', path)
+        if path == "/workorders/9":
+            return {"Status": {"Primary": "IN PROGRESS"}, "Provider": {"Id": 2000078685}}
+        return {"UserProfile": {"AuthUserId": 4242}} if path == "/users/current/profile" else {}
+    s.put("checklists", {"on": True})
+    s.db.execute("UPDATE locations SET subscriber_id=5 WHERE store_id='HQ-NYC'")
+    wo = _wo(s, provider_id=2000078685, techs={"1.0": 2})
+    wo = s.db.execute("SELECT * FROM work_orders WHERE id=?", (wo["id"],)).fetchone()
+    rt = Runtime(s, {1: FakeApp("sub", []), 2: FakeApp("prov", [])}, random.Random(1))
+    rt.apps[2].call = call
+    make_handlers(rt)["check_out"](None, wo, {"kind": "check_out", "due_at": NOW, "payload": json.dumps({"visit": 1, "final": True, "situation": "complete"})})
+    assert len(posts) > 2   # the refused question did not stop the others
+
+
 def test_answers_fall_back_to_technician_one_when_the_profile_has_no_user_id(tmp_path):
     s, wo, sent = _checkout(tmp_path, profile={"Name": "x"})
     reqs = [json.loads(x[3][0][3]) for x in sent if x[1] == "/checklists/CheckListResponse"]
@@ -1288,9 +1313,6 @@ def test_hold_sliders_put_the_item_on_hold_with_a_comment_then_decide_after_the_
         h(None, wo, st)
         held = [c for c in calls if c[2] == "PUT" and c[3] == hold_path]
         decided = lambda: [c for c in calls if c[2] == "PUT" and c[3].rsplit("/", 1)[-1] in ("approve", "reject")]
-        if not approve and kind == "invoice_decide":
-            assert not held and decided()   # a rejection is never held (reject from hold is unverified on invoices)
-            continue
         assert len(held) == 1 and not decided()
         later = [r for r in s.db.execute("SELECT * FROM steps WHERE wo_id=? AND kind=?", (wo["id"], kind)) if json.loads(r["payload"]).get("held")]
         assert len(later) == 1 and later[0]["due_at"] > st["due_at"]
