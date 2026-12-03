@@ -54,7 +54,8 @@ def in_stage(db, name):
 
 
 NOTE = {"ack": "acknowledge", "eta": "ETA update", "onsite": "on site", "return": "return visit", "parts": "parts needed",
-        "access": "access", "followup": "follow-up", "created": "WO created", "reschedule": "reschedule", "noshow": "no-show"}
+        "access": "access", "followup": "follow-up", "created": "WO created", "reschedule": "reschedule", "noshow": "no-show",
+        "assess": "incident damage assessment"}
 
 
 def detail(kind, p):
@@ -80,6 +81,12 @@ def detail(kind, p):
         return "Cancels after a decline or no-show"
     if kind == "invoice_submit":
         return "Resubmission after reject" if p.get("situation") == "invoice_fix" else ""
+    if kind == "found":
+        return "Provider notes work for another trade found on the visit"
+    if kind == "followup":
+        return "Creates a linked follow-up WO for that finding"
+    if kind == "incident":
+        return "Creates the incident's linked WOs, scheduled by phase"
     return ""
 
 

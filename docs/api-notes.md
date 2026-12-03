@@ -47,6 +47,7 @@ Rate limit ~20 calls/min per integration app (429 + Retry-After).
 - `storedashboards/current` for HQ-NYC returns only Electrical/Lighting, so HQ-NYC is probably not assigned to 3151. Unconfirmed.
 - Explicit `.../storedashboards/3151/issuelist/fields` works; `areas/{id}/items` returns 500 (ambiguous route).
 - Setting planned: per-location "Issue list dashboard" (default `current`).
+- **Issue list load, 2026-12-03 (SB2, dashboard 2752).** Zac loaded the 196-row file with 9 new rows (6 plumbing, 3 incident-only repairs). SC accepted it as is: `storedashboards/2752/issuelist` returns all 196, with NTEs of $4,000 and $5,000 kept (no cap on load). The agent caches that list (`issuelist-{dashboard}.json`, `Creator._issues`), so a running instance does not see a newly loaded list until the cache file expires or is deleted. The cache was 7 days; from 0.27.0 it is 1 day.
 
 ## Choosing the dashboard explicitly (resolved)
 - `storedashboards/current` follows the token user's active dashboard (ProductTeam's is a hotel demo list). Do not use it.

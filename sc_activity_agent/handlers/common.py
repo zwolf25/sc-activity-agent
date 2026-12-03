@@ -10,7 +10,8 @@ ACTION = {"accept": "accept", "prov_note": "provider_note", "sub_note": "subscri
           "check_out": "check_out", "invoice_submit": "invoice_submit", "invoice_decide": "invoice_decide",
           "invoice_pay": "invoice_decide",   # the same Subscriber user decides and pays; no new role row for existing instances
           "decline": "accept", "reschedule": "accept", "reassign": "subscriber_note", "cancel": "subscriber_note",   # a provider who can accept can also decline and reschedule
-          "create": "create_wo"}
+          "create": "create_wo",
+          "found": "provider_note", "followup": "create_wo", "incident": "create_wo"}   # B-27: the provider notes a finding; the Subscriber who can create WOs makes the children
 
 
 from ..client import Skip  # noqa: F401  (Runtime.user_for raises it; the engine ends the step as done)

@@ -15,6 +15,7 @@ DEFAULTS = {
     "asset_on_create": 0, "asset_on_site": 0,   # % of new WOs created with a seeded asset, and of the rest where the provider attaches one on site (B-23, B-24)
     "rt_asset": 100,   # % of HVAC and Refrigeration WOs without an asset that get a seeded refrigerant asset before the final check-out
     "photo_before": 0, "photo_after": 0, "star_rating": 0, "rework": 0,   # % of new WOs that get a before photo, and of finished WOs that get an after photo on the closing note
+    "followup_found": 2, "followup_incident": 1,   # B-27: % of finished WOs whose provider finds work for another trade (a linked child WO), and % of new WOs that are an incident parent with phased children
     "resume_policy": "catch_up",
 }
 
@@ -62,12 +63,14 @@ def _fit(ts, prev, c, tz, rng):
     return new
 
 
-def build_plan(rng, now, cfg, tz="America/New_York", eta=None):
+def build_plan(rng, now, cfg, tz="America/New_York", eta=None, role=None):
     """now: epoch seconds when the WO is created. Returns list of dicts {kind, due_at, payload}, sorted by due_at.
     Times are epoch seconds. Kinds: accept, prov_note, sub_note, proposal_create, proposal_decide, check_in, check_out,
     review, invoice_submit, invoice_decide, invoice_pay, decline, reassign, reschedule, cancel. eta: epoch seconds of the scheduled visit when it is known. An ETA no more
     than cfg emergency_hours after the call date (default 8; 0 turns it off) makes an emergency plan: a confirm-availability exchange before the visit, no proposal, no late arrival (B-08).
-    The ETA decides, not the priority label."""
+    The ETA decides, not the priority label. role (B-27): None for an ordinary WO, which may roll a found-on-visit follow-up (steps found, followup);
+    "child" for a linked child, which never gets one; "incident" for an incident parent, whose final check-out is followed by the damage
+    assessment note and the incident step that creates its children."""
     c = {**DEFAULTS, **cfg}
     steps = []
 
@@ -194,7 +197,28 @@ def build_plan(rng, now, cfg, tz="America/New_York", eta=None):
     for _ in range(max(0, _poisson(rng, c["prov_notes"]) - 2)):  # ack/eta/onsite notes already count
         add("prov_note", rng.uniform(lo, hi), situation=rng.choice(["access", "eta"]))
     add("invoice_pay", dec_at + max(2, rng.gauss(c["pay_days"], c["pay_days"] * 0.25)) * 86400)   # after the notes block so notes still end at the decision
+    if role == "incident":   # rolled last so the steps above draw the same numbers as before
+        a = final_out + rng.randint(300, 1200)
+        add("prov_note", a, situation="assess")
+        add("incident", a + rng.randint(600, 2400))
+    elif role is None and c["followup_found"] and rng.random() * 100 < c["followup_found"]:
+        f = final_out + rng.randint(120, 900)
+        add("found", f)
+        add("followup", f + rng.randint(1800, 86400))   # the same day or the next activity day, once _fit_all moves it into the window
     return _fit_all(steps, c, tz, rng)
+
+
+PHASE_DAYS = {"make_safe": (0, 0), "repair": (1, 3), "finish": (5, 7)}   # activity days after the incident step when a child's visit is due (B-27)
+
+
+def phase_start(rng, now, phase, cfg, tz):
+    """When an incident child's first visit is due: make safe within a few hours, repair 1 to 3 activity days later, finish about a week later."""
+    c = {**DEFAULTS, **cfg}
+    lo, hi = PHASE_DAYS[phase]
+    if not hi:
+        return _fit(now + rng.randint(3600, 3 * 3600), now, c, tz, rng)
+    day = _biz_day(datetime.fromtimestamp(now, ZoneInfo(tz)).date(), rng.randint(lo, hi), c["days"])
+    return _at(day, c["hours_start"] + rng.random() * (c["hours_end"] - c["hours_start"]) * 0.4, tz)
 
 
 def _fit_all(steps, c, tz, rng):

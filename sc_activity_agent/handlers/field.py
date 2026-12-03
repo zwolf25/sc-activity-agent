@@ -59,7 +59,7 @@ def build(rt, call, ctx_of, answer_checklists):
             return
         rt.save_ctx(wo, provider_id=new, techs={})
         cfg = {**planner.DEFAULTS, **rt.store.get("behavior", {}), "decline": 0, "reschedule": 0, "reassign": 0, "no_show": 0}
-        plan = planner.build_plan(rt.rng, now, cfg, loc["tz"] or "America/New_York")
+        plan = planner.build_plan(rt.rng, now, cfg, loc["tz"] or "America/New_York", role="child" if ctx.get("parent") else None)   # B-27: a child never gets a child
         insert_steps(rt.store, wo["id"], step["seq"], [(s["kind"], s["due_at"], s["payload"]) for s in plan])
 
     def reschedule(engine, wo, step):

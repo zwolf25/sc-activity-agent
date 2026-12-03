@@ -97,7 +97,10 @@ def test_rejected_invoice_is_resubmitted():
 
 def test_notes_fill_every_slot_for_every_situation():
     ctx = dict(trade="HVAC", issue="Unit not cooling", location="HQ-NYC", sched_day="Monday", eta="9:00 AM",
-               eta_end="11:00 AM", area="mechanical room", equipment="rooftop unit", amount="$450.00", nte="$300.00")
+               eta_end="11:00 AM", area="mechanical room", equipment="rooftop unit", amount="$450.00", nte="$300.00",
+               # B-27 slots, always passed by the linked-WO handlers
+               finding="a problem with the electrical panel (breaker issues)", child_trade="electrical", child=370000001,
+               damage="a roof leak flooded the sales floor", trades_needed="electrical, janitorial", children="WO 370000002 (janitorial, make safe)")
     rng = random.Random(1)
     for (role, situation) in content.T:
         for _ in range(20):

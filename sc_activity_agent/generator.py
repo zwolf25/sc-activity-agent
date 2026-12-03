@@ -20,9 +20,44 @@ def rank_one_trades(get, subscriber_id, provider_id, location_id):
     return out
 
 
+INCIDENT_ONLY = {("Windows/Glass Repairs", "Storefront glass replacement"), ("Exterior Door", "Door and frame replacement"),
+                 ("General Repairs", "Water damage restoration")}   # (item, problem): large repairs that only make sense inside an incident (B-27)
+
+# B-27 Scenario A: the trade a finding on a WO of this trade sends a follow-up to, first choice first
+FOLLOWUP_TRADES = {"HVAC": ["ELECTRICAL"], "PLUMBING": ["GENERAL MAINTENANCE", "JANITORIAL"], "ELECTRICAL": ["GENERAL MAINTENANCE"],
+                   "DOORS": ["GENERAL MAINTENANCE", "ELECTRICAL"], "GENERAL MAINTENANCE": ["ELECTRICAL", "PLUMBING"],
+                   "KITCHEN EQUIPMENT": ["ELECTRICAL", "PLUMBING"], "REFRIGERATION": ["ELECTRICAL"], "FREIGHT EQUIPMENT": ["ELECTRICAL"],
+                   "JANITORIAL": ["PLUMBING", "GENERAL MAINTENANCE"]}
+
+# B-27 Scenario B: incident templates (docs/linked-wo-scenarios.md). The parent is General Repairs / Disaster Recovery; each row is (phase, item, problem),
+# looked up in the dashboard's issue list, so trade, priority and NTE come from the list.
+INCIDENT_PARENT = ("General Repairs", "Disaster Recovery")
+INCIDENTS = {
+    "storefront": {"damage": "a vehicle hit the storefront, breaking the glass, damaging the entry door and taking out the front lights", "rows": [
+        ("make_safe", "Windows/Glass Repairs", "Board-up needed"), ("make_safe", "Windows/Glass Repairs", "Shattered glass"),
+        ("make_safe", "Trash and Debris", "Trash removal"), ("repair", "Windows/Glass Repairs", "Storefront glass replacement"),
+        ("repair", "Exterior Door", "Door and frame replacement"), ("repair", "Lighting", "All lights out"),
+        ("finish", "General Repairs", "Exterior Painting Bid")]},
+    "roof_leak": {"damage": "a roof leak flooded the sales floor, bringing down ceiling tiles and shorting the lights in that area", "rows": [
+        ("make_safe", "Floors", "Spill cleanup"), ("make_safe", "Lighting", "All lights out"),
+        ("repair", "General Repairs", "Ceiling Tile Repair and Replacement"), ("repair", "General Repairs", "Water damage restoration"),
+        ("finish", "General Repairs", "Interior Painting Bid"), ("finish", "Carpet", "Carpet cleaning")]},
+    "burst_pipe": {"damage": "a burst pipe flooded the back of the store, soaking the drywall and the carpet", "rows": [
+        ("make_safe", "Pipes", "Burst pipe"), ("make_safe", "Floors", "Spill cleanup"),
+        ("repair", "Drains", "Floor drain backing up"), ("repair", "General Repairs", "Water damage restoration"),
+        ("finish", "General Repairs", "Sheetrock"), ("finish", "Carpet", "Carpet cleaning")]},
+}
+
+
+def find(all_issues, item, problem):
+    """The issue with this equipment and problem name (spaces and case ignored, as the issue list has trailing spaces), or None."""
+    key = (item.strip().lower(), problem.strip().lower())
+    return next((i for i in all_issues if (i["item"].strip().lower(), i["problem"].strip().lower()) == key), None)
+
+
 def eligible(all_issues, ours):
-    """ours: set of trade names where Rank 1 at this location is one of our provider connections."""
-    return [i for i in all_issues if i["trade"] in ours]
+    """ours: set of trade names where Rank 1 at this location is one of our provider connections. Incident-only rows are left out."""
+    return [i for i in all_issues if i["trade"] in ours and (i["item"].strip(), i["problem"].strip()) not in INCIDENT_ONLY]
 
 
 def pick(rng, pool, mix=None):

@@ -141,6 +141,22 @@ T = {  # (role, situation) -> templates; {slots} filled from ctx
         "Invoice rejected. The labor hours are more than the time on site. Please correct and resubmit.",
         "Rejecting: hours billed do not match the check-in and check-out times. Resubmit with the hours on site.",
         "Invoice rejected. Labor hours on the {equipment} work at {location} are more than the time on site. Please correct and resubmit."],
+    ("provider", "found"): [   # B-27 Scenario A: the finding that a linked child answers
+        "Work on the {equipment} is complete. While on site the tech found {finding}. That needs a {child_trade} tech, it is outside our scope.",
+        "Finished the {issue} repair. We also found {finding} at {location}. Recommend sending a {child_trade} provider.",
+        "Closing out our part. The tech noticed {finding} while working on the {equipment}. That is {child_trade} work, not ours."],
+    ("subscriber", "followup_created"): [
+        "Follow-up WO {child} created for {finding}, sent to {child_trade}.",
+        "Thanks for flagging it. Opened WO {child} for the {child_trade} work: {finding}.",
+        "Created WO {child} so a {child_trade} provider can look at {finding}."],
+    ("provider", "assess"): [   # B-27 Scenario B: the incident parent's visit is the damage assessment
+        "Assessment complete at {location}: {damage}. Work needed from {trades_needed}.",
+        "Damage assessed. {damage_cap}. The store needs {trades_needed} to make it safe and repair it.",
+        "Walked the site with the manager. {damage_cap}. Trades needed: {trades_needed}."],
+    ("subscriber", "incident_created"): [
+        "Created the work orders for this incident: {children}.",
+        "Follow-up work orders for the incident are open: {children}. This WO tracks the whole job.",
+        "All trades are dispatched for this incident: {children}."],
     ("subscriber", "invoice_no"): [
         "Invoice rejected. The labor hours do not match the time on site. Please correct and resubmit.",
         "Rejecting for now. Please attach the missing detail and resubmit.",
@@ -159,6 +175,9 @@ def note(role, situation, ctx, rng):
     if "{trade_text}" in text:   # "plumbing work", "HVAC work": short names stay as they are
         t = str(ctx.get("trade", ""))
         ctx = {**ctx, "trade_text": t if len(t) <= 4 else t.lower()}
+    if "{damage_cap}" in text:
+        d = str(ctx.get("damage", ""))
+        ctx = {**ctx, "damage_cap": d[:1].upper() + d[1:]}
     if "{last_visit}" in text and "last_visit" not in ctx:
         ctx = {**ctx, "last_visit": "the last visit"}
     greet = rng.choice(GREET)

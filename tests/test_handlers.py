@@ -228,7 +228,7 @@ def test_resubmitted_invoice_gets_a_new_number(tmp_path):
     s = setup(tmp_path)
     prov = FakeApp("prov", [])
     rt = Runtime(s, {1: FakeApp("sub", []), 2: prov}, random.Random(1))
-    plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 0, "invoice_approval": 0})
+    plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 0, "invoice_approval": 0, "followup_found": 0})
     add_plan(s, "HQ-NYC", "HVAC", 5001, plan, CTX, NOW)
     e = Engine(s, make_handlers(rt), clock=after_plan(s), per_tick=50)
     for _ in range(len(plan) + 3):
@@ -1121,7 +1121,7 @@ def test_user_approved_invoice_skips_the_planned_resubmit(tmp_path):
     sub, prov = FakeApp("sub", calls), FakeApp("prov", calls)
     sub.istatus = "APPROVED"
     rt = Runtime(s, {1: sub, 2: prov}, random.Random(1))
-    plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 0, "invoice_approval": 0})
+    plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 0, "invoice_approval": 0, "followup_found": 0})
     add_plan(s, "HQ-NYC", "HVAC", 5001, plan, CTX, NOW)
     e = Engine(s, make_handlers(rt), clock=after_plan(s), per_tick=50)
     for _ in range(len(plan) + 3):
@@ -1141,7 +1141,7 @@ def test_resubmit_refused_with_1105_is_done_not_failed(tmp_path):
 
     s = setup(tmp_path)
     rt = Runtime(s, {1: FakeApp("sub", []), 2: Exists("prov", [])}, random.Random(1))
-    plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 0, "invoice_approval": 0})
+    plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 0, "invoice_approval": 0, "followup_found": 0})
     add_plan(s, "HQ-NYC", "HVAC", 5001, plan, CTX, NOW)
     e = Engine(s, make_handlers(rt), clock=after_plan(s), per_tick=50)
     for _ in range(len(plan) + 3):
@@ -1154,7 +1154,7 @@ def _plan_run(tmp_path, prov_cls):
     calls = []
     sub, prov = FakeApp("sub", calls), prov_cls("prov", calls)
     rt = Runtime(s, {1: sub, 2: prov}, random.Random(1))
-    plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 0, "invoice_approval": 0})
+    plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 0, "invoice_approval": 0, "followup_found": 0})
     add_plan(s, "HQ-NYC", "HVAC", 5001, plan, CTX, NOW)
     e = Engine(s, make_handlers(rt), clock=after_plan(s), per_tick=50)
     for _ in range(len(plan) + 3):

@@ -5,7 +5,7 @@ import json
 import time
 from zoneinfo import ZoneInfo
 
-from . import assets, generator, photos, planner
+from . import assets, content, generator, photos, planner
 from .alerts import Alerts
 from .client import ScError
 from .engine import add_plan
@@ -13,6 +13,7 @@ from .engine import add_plan
 DASH_TTL = 3600   # B-91: how long the user's dashboard is trusted before the profile is read again
 DEFAULT_AREA = 3          # SALES FLOOR: accepts every item of DOORS, HVAC and GENERAL MAINTENANCE on dashboard 3151
 RANK_TTL = 24 * 3600
+ISSUES_TTL = 24 * 3600   # the dashboard issue list is re-read daily, so a list a user loads in ServiceChannel shows up within a day
 
 
 def user_dashboard(store, app, user, now, force=False):
@@ -103,7 +104,7 @@ class Creator:
 
     def _issues(self, loc, dashboard):
         f = self.store.dir / f"issuelist-{dashboard}.json"
-        if not f.exists() or self.clock() - f.stat().st_mtime > 7 * 86400:
+        if not f.exists() or self.clock() - f.stat().st_mtime > ISSUES_TTL:
             f.write_text(json.dumps(self._get(loc, f"/api/subscribers/{loc['subscriber_id']}/storedashboards/{dashboard}/issuelist")))
         return generator.issues(json.loads(f.read_text()))
 
@@ -210,15 +211,24 @@ class Creator:
                 out.append((loc["store_id"], self.create(loc)))
                 self.store.put("create_streak", 0)
             except ScError as e:
-                streak = (self.store.get("create_streak") or 0) + 1
-                self.store.put("create_streak", streak)
-                if streak >= FAIL_ALERT:
-                    Alerts(self.store).create_failed(streak, loc["store_id"], e)
-                errs = self.store.get("create_errors", [])[-19:]
-                errs.append({"at": self.clock(), "location": loc["store_id"], "error": str(e)})
-                self.store.put("create_errors", errs)
+                self.failed(loc, e)
                 out.append((loc["store_id"], str(e)))
         return out
+
+    def failed(self, loc, e):
+        """Count a failed create toward the alert streak and keep it in the last 20 creation errors."""
+        streak = (self.store.get("create_streak") or 0) + 1
+        self.store.put("create_streak", streak)
+        if streak >= FAIL_ALERT:
+            Alerts(self.store).create_failed(streak, loc["store_id"], e)
+        errs = self.store.get("create_errors", [])[-19:]
+        errs.append({"at": self.clock(), "location": loc["store_id"], "error": str(e)})
+        self.store.put("create_errors", errs)
+
+    def pin(self, loc):
+        """B-92: one Subscriber user for every lookup and create that follows. Returns self."""
+        self._pinned = self.rt.user_for(loc["store_id"], "create")
+        return self
 
     def create(self, loc):
         self._pinned = self.rt.user_for(loc["store_id"], "create")
@@ -228,13 +238,17 @@ class Creator:
             self._pinned = None
 
     def _create(self, loc):
-        now = self.clock()
         dashboard = self.dashboard(loc)
-        area = self.store.get("area_id", DEFAULT_AREA)
         ours = self.our_trades(loc)
         pool = generator.eligible(self._issues(loc, dashboard), ours)
         if not pool:
             raise ScError(409, f"no eligible trade at {loc['store_id']} (no Rank 1 provider connection)", "create")
+        b = {**planner.DEFAULTS, **self.store.get("behavior", {})}
+        if b["followup_incident"] and self.rng.random() * 100 < b["followup_incident"]:
+            parent = self._incident_parent(loc, dashboard, ours)
+            if parent:
+                issue, kw = parent
+                return self._make(loc, issue, **kw)
         issue = None
         for _ in range(8):   # redraw until one resolves on the location's dashboard; bounded to stay under the rate limit
             cand = generator.pick(self.rng, pool, self.store.get("trade_mix"))
@@ -244,19 +258,76 @@ class Creator:
             pool = [i for i in pool if (i["problem_type"], i["item"], i["problem"]) != (cand["problem_type"], cand["item"], cand["problem"])]
         if not issue:
             raise ScError(409, f"no issue resolves on the dashboard of {loc['store_id']}", "create")
+        return self._make(loc, issue)
+
+    def _incident_parent(self, loc, dashboard, ours):
+        """B-27 Scenario B: (Disaster Recovery issue, make kwargs) for a new incident parent, or None when this location already has an
+        open incident or the parent issue is not ours there (the WO then falls back to an ordinary one)."""
+        open_one = self.store.db.execute("SELECT 1 FROM work_orders WHERE location=? AND state='active' AND json_extract(ctx,'$.incident') IS NOT NULL",
+                                         (loc["store_id"],)).fetchone()
+        issue = generator.find(self._issues(loc, dashboard), *generator.INCIDENT_PARENT)
+        if open_one or not issue or issue["trade"] not in ours or not self._resolves(loc, issue):
+            return None
+        key = self.rng.choice(sorted(generator.INCIDENTS))
+        damage = generator.INCIDENTS[key]["damage"]
+        rows = [generator.find(self._issues(loc, dashboard), item, problem) for _, item, problem in generator.INCIDENTS[key]["rows"]]
+        trades = sorted({r["trade"].strip().lower() for r in rows if r and r["trade"] in ours})
+        start = self.clock() + self.rng.randint(3600, 3 * 3600)   # the assessment visit is the same day
+        return issue, dict(role="incident", start=start, desc=f"Incident: {damage}. Assess the damage and list the work each trade needs.",
+                           ctx={"incident": key, "damage": damage, "trades_needed": ", ".join(trades) or "general repairs"},
+                           cfg={"proposal_rate": 0, "first_time_fix": 100, "decline": 0, "no_show": 0, "reschedule": 0})
+
+    def followup_issue(self, loc, trade):
+        """B-27 Scenario A: an issue in a trade that a finding on a `trade` WO would call for, ours at this location and resolving on the
+        dashboard, or None. Issues that name no problem (Other, bids) and the incident parent issue are left out, since the finding note quotes the problem."""
+        pool = generator.eligible(self._issues(loc, self.dashboard(loc)), self.our_trades(loc))
+        for t in generator.FOLLOWUP_TRADES.get(trade.upper(), []):
+            cands = [i for i in pool if i["trade"] == t and i["problem"].strip().lower() not in content.GENERIC_ISSUES and "bid" not in i["problem"].lower()
+                     and (i["item"].strip(), i["problem"].strip()) != generator.INCIDENT_PARENT]
+            for i in self.rng.sample(cands, min(3, len(cands))):   # bounded issuechoice reads
+                if self._resolves(loc, i):
+                    return i
+        return None
+
+    def incident_rows(self, loc, key):
+        """B-27 Scenario B: [(phase, issue)] of the template rows that exist in the issue list, are in a trade ours at this location and resolve."""
+        all_issues, ours = self._issues(loc, self.dashboard(loc)), self.our_trades(loc)
+        out = []
+        for phase, item, problem in generator.INCIDENTS[key]["rows"]:
+            i = generator.find(all_issues, item, problem)
+            if i and i["trade"] in ours and self._resolves(loc, i):
+                out.append((phase, i))
+        return out
+
+    def create_linked(self, loc, issue, parent, desc, start=None, ctx=None, asset=None):
+        """B-27: create a child of WO `parent` (FollowupWorkOrder on the create) with its own plan. The caller pins the user (pin)."""
+        return self._make(loc, issue, role="child", parent=parent, desc=desc, start=start, ctx=ctx, asset=asset)
+
+    def _make(self, loc, issue, role=None, parent=None, desc=None, start=None, ctx=None, cfg=None, asset=None):
+        """Create one WO for `issue` and save its plan. start: a known visit time (B-27 children and incident parents). parent: link the new
+        WO as a child of that WO. asset: attach this asset after the create (fail-soft), in place of the asset_on_create roll."""
+        now = self.clock()
+        dashboard = self.dashboard(loc)
+        area = self.store.get("area_id", DEFAULT_AREA)
         b = {**planner.DEFAULTS, **self.store.get("behavior", {})}
         tz = loc["tz"] or "America/New_York"
         # an EMERGENCY issue is the one case where we pick a same-day ETA; every behavior then keys off that ETA, not the label
         hrs = b["emergency_hours"]
-        eta = now + self.rng.randint(1800, max(1800, int(hrs * 3600 * 0.9))) if issue["priority"] == "EMERGENCY" and hrs else None
-        plan = planner.build_plan(self.rng, now, b, tz, eta=eta)
+        eta = start if start is not None else now + self.rng.randint(1800, max(1800, int(hrs * 3600 * 0.9))) if issue["priority"] == "EMERGENCY" and hrs else None
+        plan = planner.build_plan(self.rng, now, {**b, **(cfg or {})}, tz, eta=eta, role=role)
         first_in = next((s["payload"]["from_ts"] for s in plan if s["kind"] == "reschedule"), None) \
             or next((s["due_at"] for s in plan if s["kind"] == "check_in"), now + 2 * 86400)   # a rescheduled WO is created with its original date; a declined one has no visit
         sched = dt.datetime.fromtimestamp(first_in, ZoneInfo(tz))
         locd = {"subscriber_id": loc["subscriber_id"], "id": loc["db_id"], "store_id": loc["store_id"]}
         body = generator.payload(issue, locd, self._header_id(loc, dashboard), area, sched.replace(tzinfo=None),
                                  dt.datetime.fromtimestamp(now, ZoneInfo(tz)).replace(tzinfo=None), test=bool(self.store.get("test_flag", False)))
-        asset = assets.pick(self.store, self.rng, loc["store_id"], issue["item"]) if b["asset_on_create"] and self.rng.random() * 100 < b["asset_on_create"] else None
+        if desc:
+            body["Description"] = desc
+        if parent:
+            body["FollowupWorkOrder"] = parent   # links the new WO as a child (SB2 spike 2026-11-29)
+        given, asset = asset, None
+        if not given and b["asset_on_create"] and self.rng.random() * 100 < b["asset_on_create"]:
+            asset = assets.pick(self.store, self.rng, loc["store_id"], issue["item"])
         if asset:
             body["AssetId"] = asset
         app, user = self._sub(loc)
@@ -267,7 +338,11 @@ class Creator:
         ctx = dict(trade=issue["trade"], issue=issue["problem"], location=loc["name"] or loc["store_id"],
                    sched_day=sched.strftime("%A"), eta=sched.strftime("%I:%M %p").lstrip("0"),
                    eta_end=(sched + dt.timedelta(hours=2)).strftime("%I:%M %p").lstrip("0"), area="sales floor",
-                   equipment=issue["item"], amount="", nte=issue["nte"], category=issue["category"])
+                   equipment=issue["item"], amount="", nte=issue["nte"], category=issue["category"], **(ctx or {}))
+        if parent:
+            ctx["parent"] = parent
+        if given and self._attach_asset(app, user, r["id"], given):
+            asset = given
         if asset:
             ctx["asset_id"] = asset
         pid = self.store.get("rank1", {}).get(loc["store_id"], {}).get("owners", {}).get(issue["trade"])
@@ -279,6 +354,14 @@ class Creator:
             self._attach_before(app, user, r["id"], issue["trade"], ctx, loc["store_id"])
         add_plan(self.store, loc["store_id"], issue["trade"], r["id"], plan, ctx, now)
         return r["id"]
+
+    def _attach_asset(self, app, user, wo_id, asset):
+        """B-27: the parent's asset on a child, after the create, so a refusal only skips the attach instead of leaving a VOID shell."""
+        try:
+            app.call(user, "PUT", f"/assets/workorders/{wo_id}/attach", action="asset_attach", wo=wo_id, write=True, body={"AssetId": asset})
+            return True
+        except ScError:   # even a pause: the WO exists, and raising would lose its plan or create it twice on a retry
+            return False
 
     def _attach_before(self, app, user, wo_id, trade, ctx, location):
         """B-52: a before photo on the new WO. The WO already exists, so any refusal (even a pause) is skipped rather than lose its plan."""

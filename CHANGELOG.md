@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v0.27.0 - 2026-12-03
+- Restart the agent after updating. Nothing pauses; plans already saved run as before.
+- New: **linked work orders.** After the final visit on some work orders, the provider notes a problem for another trade and the Subscriber creates a follow-up work order for it, linked to the first one and naming what was found. Behavior slider "Follow-up WOs found on the visit %".
+- New: **incidents.** Some new work orders are an incident (a vehicle hitting the storefront, a roof leak, a burst pipe). The first visit assesses the damage, then the Subscriber creates every repair work order at once, linked to the incident and scheduled in phases: make safe the same day, repair 1 to 3 days later, finish about a week later. One open incident per location at a time. Behavior slider "Incident WOs with linked work orders %".
+- Both sliders are on after the update (2% and 1%), so existing instances start creating linked work orders right away. An incident adds 6 to 7 work orders, so it adds more volume than its number suggests. Set either slider to 0 to turn it off.
+- Changed: the agent re-reads your dashboard's issue list once a day instead of once a week, so a newly loaded list is used by the next day.
+- New in the issue list: six plumbing issues (burst pipe, leaking pipe, clogged drain, floor drain backing up, clogged toilet, leaking sink) and three large repair issues for linked-WO incidents (storefront glass replacement $5,000, door and frame replacement $4,000, water damage restoration $5,000). To use them, download the new file from Settings and load it into your Subscriber dashboard's issue list.
+
 ## v0.26.1 - 2026-12-02
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.
 - Fixed: when a person had already answered a checklist question on a work order, the agent stopped answering the rest of the checklist (it read the refusal as "no checklist"). It now skips that question and answers the others. Only the "checklist is not found" refusal stops it.

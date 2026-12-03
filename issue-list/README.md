@@ -1,6 +1,6 @@
 # SC Activity Agent issue list
 
-[`SCActivityAgentIssueList.xlsx`](../sc_activity_agent/SCActivityAgentIssueList.xlsx) (also downloadable from the agent's Settings page) is the issue list the agent is built and tested against, in ServiceChannel's issue list file format (sheets Areas, Issues, Fields, Conditions). It holds 187 issue rows: 172 distinct equipment and problem pairs across General Maintenance, Refrigeration, Electrical, Doors, HVAC, Plumbing, Kitchen Equipment and Freight Equipment.
+[`SCActivityAgentIssueList.xlsx`](../sc_activity_agent/SCActivityAgentIssueList.xlsx) (also downloadable from the agent's Settings page) is the issue list the agent is built and tested against, in ServiceChannel's issue list file format (sheets Areas, Issues, Fields, Conditions). It holds 196 issue rows: 181 distinct equipment and problem pairs across General Maintenance, Refrigeration, Electrical, Doors, HVAC, Plumbing, Kitchen Equipment and Freight Equipment.
 
 The agent never creates or changes an issue list. It reads the list on the Subscriber user's own dashboard (`GET /storedashboards/{id}/issuelist`) and takes trade, category, priority, NTE and the attachment flag from it. To run the same setup as ours, load this file as the issue list of the dashboard your Subscriber user uses, in your own ServiceChannel environment. Without it the agent still works, but only with whatever your list contains.
 
