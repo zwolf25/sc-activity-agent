@@ -94,7 +94,7 @@ def test_incident_only_rows_are_never_picked_for_an_ordinary_wo():
 
 
 def test_every_incident_template_row_names_a_row_of_the_shipped_issue_list():
-    from tests.test_issue_list import issue_rows
+    from test_issue_list import issue_rows   # tests is not a package; pytest puts this folder on sys.path
     rows = {(r.get("B", "").strip().lower(), r.get("C", "").strip().lower()) for r in issue_rows()}
     for key, t in generator.INCIDENTS.items():
         for _, item, problem in t["rows"]:
