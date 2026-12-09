@@ -49,23 +49,36 @@ class Runtime:
             raise ScError(409, f"no user{who} is set to {action} at {location}. Tick it under Can do on Connections.", "")
         return rows
 
-    def approval_limit(self, u, key):
-        """The user's InvoiceLimit or ProposalLimit from their ServiceChannel profile, cached for LIMIT_TTL. An unreadable profile counts as no
-        limit, so a profile outage cannot stall approvals; the 403 rotation in the engine still covers a wrong guess."""
+    def approval_limit(self, u, key, fresh=False):
+        """The user's InvoiceLimit or ProposalLimit from their ServiceChannel profile, cached for LIMIT_TTL. The same read keeps the user's
+        permission snapshot (B-126: `roles`, `apm`) in the same cache entry. An unreadable profile counts as no limit, so a profile outage
+        cannot stall approvals (the failure is cached for 5 minutes, not read again each pick); the 403 rotation in the engine still covers a wrong guess."""
         cache = self.store.get("user_limits") or {}
-        hit = cache.get(u["username"])
-        if hit and time.time() - hit["at"] < LIMIT_TTL:
-            return hit[key]
+        old = cache.get(u["username"])
+        if old and not fresh and time.time() - old["at"] < LIMIT_TTL:
+            return float("inf") if old.get(key) is None else old[key]
         try:
             prof = self.apps[u["conn_id"]].call((u["username"], self.store.dec(u["password"])), "GET", "/users/current/profile", None, action="limits")
-            lims = ((prof or {}).get("UserProfile") or {}).get("Limits")
-            if not lims:
-                return float("inf")   # no limits object: nothing known, so nothing to filter on
-            hit = {k: float((lims.get(k) or {}).get("Amount") or 0) for k, _ in LIMIT_OF.values()}
-        except (ScError, OSError, TypeError, ValueError):
+            p = (prof or {}).get("UserProfile") or {}
+            lims = p.get("Limits") or {}
+            hit = {k: float((lims.get(k) or {}).get("Amount") or 0) if lims else None for k, _ in LIMIT_OF.values()}
+            hit.update(roles=sorted(p.get("Roles") or []), apm=bool(p.get("AccountPayableManager")), at=time.time())
+        except Exception:   # any failure reading the profile is fail-open: it must never stall a step
+            hit = {**(old or {}), "at": time.time() - LIMIT_TTL + 300}   # keep the last snapshot, read again in 5 minutes
+            self.store.put("user_limits", {**cache, u["username"]: hit})
             return float("inf")
-        self.store.put("user_limits", {**cache, u["username"]: {**hit, "at": time.time()}})
-        return hit[key]
+        self.store.put("user_limits", {**cache, u["username"]: hit})
+        return float("inf") if hit[key] is None else hit[key]
+
+    def perms(self, uid, fresh=False):
+        """B-126: a fingerprint of the user's roles and Account Payable Manager flag from the profile snapshot, None when never read. fresh re-reads the
+        profile first (after a refusal); otherwise it is read again only when the snapshot is older than LIMIT_TTL."""
+        u = self.store.db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+        if u is None:
+            return None
+        self.approval_limit(u, "InvoiceLimit", fresh=fresh)
+        snap = (self.store.get("user_limits") or {}).get(u["username"]) or {}
+        return json.dumps([snap.get("roles"), snap.get("apm")]) if "roles" in snap else None
 
     def rotate_user(self, wo, step):
         """After a user-bound failure: drop the step's pinned user into payload `tried` so the next run picks another. False when nobody is left
@@ -82,12 +95,19 @@ class Runtime:
         return True
 
     def refused(self, kind, uid=None, note=False):
-        """0.22.3: users a step kind refused in the last REFUSED_DAYS days. note=True records `uid`; otherwise returns the set of user ids."""
+        """0.22.3: users a step kind refused in the last REFUSED_DAYS days. note=True records `uid` together with the fingerprint of their
+        permissions, read fresh (B-126); otherwise it returns the set of user ids. A refusal holds only while that fingerprint is unchanged, so a
+        role fixed in ServiceChannel clears it by itself (the snapshot is re-read at most hourly)."""
         now = time.time()
-        mem = {k: t for k, t in self.store.get("refused", {}).items() if now - t < REFUSED_DAYS * 86400}
+        mem = {k: (v if isinstance(v, dict) else {"at": v}) for k, v in self.store.get("refused", {}).items() if now - (v["at"] if isinstance(v, dict) else v) < REFUSED_DAYS * 86400}
         if note:
-            self.store.put("refused", {**mem, f"{uid}:{kind}": now})
-        return {int(k.split(":")[0]) for k in mem if k.split(":", 1)[1] == kind}
+            self.store.put("refused", {**mem, f"{uid}:{kind}": {"at": now, "perm": self.perms(uid, fresh=True)}})
+        out = set()
+        for k, v in mem.items():
+            who, kd = k.split(":", 1)
+            if kd == kind and (v.get("perm") is None or self.perms(int(who)) in (None, v["perm"])):
+                out.add(int(who))
+        return out
 
     def user_for(self, location, step_kind, wo=None, step=None):
         """Pick a user who can do this action (users.can_do). Provider-side actions are limited to users of the WO's provider

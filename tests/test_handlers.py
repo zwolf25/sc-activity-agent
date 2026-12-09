@@ -844,6 +844,52 @@ def test_no_charge_tries_the_next_subscriber_user_when_one_gets_921_and_remember
     assert who == ["sub_user", "sub2"] and 1 in rt.refused("no_charge") and s.db.execute("SELECT state FROM work_orders WHERE id=?", (wo["id"],)).fetchone()[0] == "closed"
 
 
+class _ProfileApp:
+    """Answers GET /users/current/profile with `roles`; `down` makes it fail like a flaky ServiceChannel."""
+    def __init__(self, roles):
+        self.roles, self.down, self.reads = roles, False, 0
+
+    def call(self, user, method, path, *a, **kw):
+        self.reads += 1
+        if self.down:
+            raise ScError(500, "{}", path)
+        return {"UserProfile": {"Roles": self.roles, "AccountPayableManager": False, "Limits": {"InvoiceLimit": {"Amount": 1000.0}, "ProposalLimit": {"Amount": 2500.0}}}}
+
+
+def test_b126_a_refusal_holds_only_while_the_users_permissions_are_unchanged(tmp_path, monkeypatch):
+    s = setup(tmp_path)
+    app = _ProfileApp([])
+    rt = Runtime(s, {1: app, 2: app}, random.Random(1))
+    rt.refused("no_charge", 1, note=True)   # the refusal re-reads the profile and keeps the fingerprint with it
+    snap = s.get("user_limits")["sub_user"]
+    assert snap["roles"] == [] and snap["apm"] is False and rt.refused("no_charge") == {1}
+    app.roles = [4, 9]   # an admin gave the user roles in ServiceChannel
+    assert rt.refused("no_charge") == {1}   # the snapshot is still fresh, nothing re-read yet
+    cache = s.get("user_limits"); cache["sub_user"]["at"] = 0; s.put("user_limits", cache)   # an hour on
+    assert rt.refused("no_charge") == set()   # roles changed, so the refusal no longer holds
+    assert s.get("user_limits")["sub_user"]["roles"] == [4, 9]
+
+
+def test_b126_an_unreadable_profile_never_blocks_and_keeps_the_last_snapshot(tmp_path):
+    s = setup(tmp_path)
+    app = _ProfileApp([7])
+    rt = Runtime(s, {1: app, 2: app}, random.Random(1))
+    rt.refused("review", 1, note=True)
+    app.down = True
+    rt.refused("review", 1, note=True)   # the refusal is recorded even though the recheck failed
+    assert rt.refused("review") == {1} and s.get("user_limits")["sub_user"]["roles"] == [7]
+    reads = app.reads
+    rt.refused("review"); rt.refused("review")
+    assert app.reads == reads   # the failure is cached for minutes, not read again at every pick
+
+
+def test_b126_a_refusal_saved_by_an_older_version_still_reads(tmp_path):
+    s = setup(tmp_path)
+    s.put("refused", {"1:review": __import__("time").time()})   # 0.22.3 to 0.27.1 stored a bare timestamp
+    rt = Runtime(s, {1: _ProfileApp([]), 2: _ProfileApp([])}, random.Random(1))
+    assert rt.refused("review") == {1}
+
+
 CHECKLIST = {"CheckListDetails": [{"Id": 7, "Questions": [
     {"Id": 1, "QuestionType": 0, "PictureFlag": 0, "CheckListQuestionOptions": []},
     {"Id": 2, "QuestionType": 1, "PictureFlag": 0, "CheckListQuestionOptions": [{"Id": 21, "IsConditionalFollowUp": True}, {"Id": 22, "IsConditionalFollowUp": False}]},

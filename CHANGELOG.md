@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.27.2 - 2026-12-09
+- Restart the agent after updating. Nothing pauses; plans already saved run as before. Do not go back to an older version afterwards without restoring a backup: the saved refusals use a new shape.
+- New: the agent keeps each user's ServiceChannel permissions (roles, Account Payable Manager, limits) from the profile it already reads, and after a refusal it reads the profile again. A user an action was refused to stays last in line for a week only while its permissions are unchanged, so a role fixed in ServiceChannel takes effect within an hour instead of a week. A profile that cannot be read never stops a step.
+
 ## v0.27.1 - 2026-12-09
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.
 - Fixed: a work order with no NTE could end in a failed invoice step (error 921, "Cannot update work order in 'completed' status"). ServiceChannel refuses the No Charge close for some Subscriber users and accepts it for others. The agent now tries each Subscriber user in turn and tries a refused user last for a week.
