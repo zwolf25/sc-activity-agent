@@ -821,6 +821,29 @@ def test_a_wo_with_a_zero_nte_closes_as_no_charge_instead_of_invoicing(tmp_path)
     assert s.db.execute("SELECT count(*) FROM steps WHERE wo_id=? AND state='pending'", (wo["id"],)).fetchone()[0] == 0
 
 
+def test_no_charge_tries_the_next_subscriber_user_when_one_gets_921_and_remembers_it(tmp_path):
+    s, rt, wo, bodies = _invoice_wo(tmp_path)
+    s.db.execute("INSERT INTO users(id,conn_id,username,password,can_do) SELECT 9,conn_id,'sub2',password,can_do FROM users WHERE id=1")
+    s.db.commit()
+    rt.refused("no_charge", 9, note=True)   # sub2 goes last, so sub_user (which gets 921) is tried first
+    who = []
+
+    class App(rt.apps[1].__class__):
+        def call(self, user, method, path, params=None, body=None, **kw):
+            if path.startswith("/workorders/") and method == "GET":
+                return {"Nte": 0.0, "Status": {"Primary": "COMPLETED", "Extended": "CONFIRMED"}}
+            if method == "PUT":
+                who.append(user[0])
+                if user[0] == "sub_user":
+                    raise ScError(400, '{"ErrorCodes":[921],"ErrorCode":921,"ErrorMessage":"Cannot update work order in \'completed\' status."}', path)
+                return {}
+            return super().call(user, method, path, params, body, **kw)
+    rt.apps[1], rt.apps[2] = App("sub", []), App("prov", [])
+    sub = s.db.execute("SELECT * FROM steps WHERE kind='invoice_submit' ORDER BY seq").fetchone()
+    make_handlers(rt)["invoice_submit"](None, wo, sub)
+    assert who == ["sub_user", "sub2"] and 1 in rt.refused("no_charge") and s.db.execute("SELECT state FROM work_orders WHERE id=?", (wo["id"],)).fetchone()[0] == "closed"
+
+
 CHECKLIST = {"CheckListDetails": [{"Id": 7, "Questions": [
     {"Id": 1, "QuestionType": 0, "PictureFlag": 0, "CheckListQuestionOptions": []},
     {"Id": 2, "QuestionType": 1, "PictureFlag": 0, "CheckListQuestionOptions": [{"Id": 21, "IsConditionalFollowUp": True}, {"Id": 22, "IsConditionalFollowUp": False}]},

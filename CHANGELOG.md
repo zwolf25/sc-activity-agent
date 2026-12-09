@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.27.1 - 2026-12-09
+- Restart the agent after updating. Nothing pauses; plans already saved run as before.
+- Fixed: a work order with no NTE could end in a failed invoice step (error 921, "Cannot update work order in 'completed' status"). ServiceChannel refuses the No Charge close for some Subscriber users and accepts it for others. The agent now tries each Subscriber user in turn and tries a refused user last for a week.
+
 ## v0.27.0 - 2026-12-03
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.
 - New: **linked work orders.** After the final visit on some work orders, the provider notes a problem for another trade and the Subscriber creates a follow-up work order for it, linked to the first one and naming what was found. Behavior slider "Follow-up WOs found on the visit %".
