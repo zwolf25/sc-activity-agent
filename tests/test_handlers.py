@@ -844,6 +844,27 @@ def test_no_charge_tries_the_next_subscriber_user_when_one_gets_921_and_remember
     assert who == ["sub_user", "sub2"] and 1 in rt.refused("no_charge") and s.db.execute("SELECT state FROM work_orders WHERE id=?", (wo["id"],)).fetchone()[0] == "closed"
 
 
+def test_cancel_tries_the_next_subscriber_user_after_a_921(tmp_path):
+    s = setup(tmp_path)
+    s.db.execute("INSERT INTO users(id,conn_id,username,password,can_do) SELECT 9,conn_id,'sub2',password,can_do FROM users WHERE id=1")
+    s.db.commit()
+    who = []
+
+    class App(FakeApp):
+        def call(self, user, method, path, params=None, body=None, **kw):
+            who.append(user[0])
+            if user[0] == "sub_user":
+                raise ScError(400, '{"ErrorCodes":[921],"ErrorCode":921,"ErrorMessage":"Cannot update work order in \'completed\' status."}', path)
+            return {}
+    rt = Runtime(s, {1: App("sub", []), 2: App("prov", [])}, random.Random(1))
+    rt.refused("cancel", 9, note=True)   # sub2 goes last, so sub_user is tried first
+    wo = _wo(s, provider_id=2000078685)
+    from sc_activity_agent.handlers import cancel_wo
+    cancel_wo(rt, wo)
+    assert who[-2:] == ["sub_user", "sub2"] and s.db.execute("SELECT state FROM work_orders WHERE id=?", (wo["id"],)).fetchone()[0] == "cancelled"
+    assert 1 in rt.refused("cancel")
+
+
 class _ProfileApp:
     """Answers GET /users/current/profile with `roles`; `down` makes it fail like a flaky ServiceChannel."""
     def __init__(self, roles):

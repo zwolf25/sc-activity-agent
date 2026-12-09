@@ -5,6 +5,7 @@
 ## v0.27.2 - 2026-12-09
 - Restart the agent after updating. Nothing pauses; plans already saved run as before. Do not go back to an older version afterwards without restoring a backup: the saved refusals use a new shape.
 - New: the agent keeps each user's ServiceChannel permissions (roles, Account Payable Manager, limits) from the profile it already reads, and after a refusal it reads the profile again. A user an action was refused to stays last in line for a week only while its permissions are unchanged, so a role fixed in ServiceChannel takes effect within an hour instead of a week. A profile that cannot be read never stops a step.
+- Fixed: cancelling a work order (clean-up, declines) could pick a Subscriber user that ServiceChannel refuses to cancel with (error 921) and fail. It now tries each Subscriber user in turn, like the No Charge close in 0.27.1.
 
 ## v0.27.1 - 2026-12-09
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.

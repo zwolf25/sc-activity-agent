@@ -14,7 +14,7 @@ ACTION = {"accept": "accept", "prov_note": "provider_note", "sub_note": "subscri
           "found": "provider_note", "followup": "create_wo", "incident": "create_wo"}   # B-27: the provider notes a finding; the Subscriber who can create WOs makes the children
 
 
-from ..client import Skip  # noqa: F401  (Runtime.user_for raises it; the engine ends the step as done)
+from ..client import ScError, Skip  # noqa: F401  (Runtime.user_for raises it; the engine ends the step as done)
 
 
 
@@ -108,11 +108,26 @@ def end_plan(rt, wo):
     rt.store.db.commit()
 
 
+def sub_status(rt, wo, action, body):
+    """PUT a WO status as a Subscriber user. Some users get 921 "Cannot update work order in 'completed' status" where others do not (a permission
+    they lack, Prod 2026-12-09: jhef123 refused 64 of 64 No Charge closes and 12 of 20 cancels, ProductTeam none). So try each user that can do
+    `sub_note` in turn, a user refused for this action last (`refused`, kept while its permissions are unchanged), and go on after a 921."""
+    rows = rt.candidates(wo["location"], "sub_note", json.loads(wo["ctx"]))
+    bad = rt.refused(action)
+    rows = sorted(rows, key=lambda r: (r["id"] in bad, rt.rng.random()))
+    for i, u in enumerate(rows):
+        try:
+            return rt.apps[u["conn_id"]].call((u["username"], rt.store.dec(u["password"])), "PUT", f"/workorders/{wo['sc_id']}/status",
+                                              action=action, wo=wo["sc_id"], write=True, body=body)
+        except ScError as e:
+            if '"ErrorCode":921' not in str(e.body) or i == len(rows) - 1:
+                raise
+            rt.refused(action, u["id"], note=True)
+
+
 def cancel_wo(rt, wo, note="Cancelled by SC Activity Agent cleanup"):
     """Cancel a WO as the Subscriber and stop its plan. SC has no API path to VOID, so use COMPLETED/CANCELED."""
-    app, user = rt.user_for(wo["location"], "sub_note")
-    app.call(user, "PUT", f"/workorders/{wo['sc_id']}/status", action="cancel", wo=wo["sc_id"], write=True,
-             body={"Status": {"Primary": "COMPLETED", "Extended": "CANCELED"}, "Note": note})
+    sub_status(rt, wo, "cancel", {"Status": {"Primary": "COMPLETED", "Extended": "CANCELED"}, "Note": note})
     rt.store.db.execute("UPDATE work_orders SET state='cancelled' WHERE id=?", (wo["id"],))
     rt.store.db.execute("UPDATE steps SET state='skipped' WHERE wo_id=? AND state IN ('pending','failed')", (wo["id"],))
     rt.store.db.commit()

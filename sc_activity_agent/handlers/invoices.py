@@ -4,7 +4,7 @@ import json
 
 from .. import content
 from ..client import ScError
-from .common import _iso, defer_held, hold_decision, insert_steps, move_after, next_decision, roll_hold
+from .common import _iso, defer_held, hold_decision, insert_steps, move_after, next_decision, roll_hold, sub_status
 
 
 def build(rt, call, ctx_of):
@@ -22,20 +22,7 @@ def build(rt, call, ctx_of):
 
     def no_charge(wo, step):
         """A WO with no NTE cannot be invoiced: the Subscriber closes it as COMPLETED/NO CHARGE (verified on SB2) and the plan ends."""
-        # Not rt.user_for with the step: the step's pin belongs to the Provider, so a refusal rotated the wrong user. Some Subscriber users get
-        # 921 here on a COMPLETED WO and others do not (Prod 2026-12-09), so try each in turn, a user refused before goes last.
-        rows = rt.candidates(wo["location"], "sub_note", json.loads(wo["ctx"]))
-        bad = rt.refused("no_charge")
-        rows = sorted(rows, key=lambda r: (r["id"] in bad, rt.rng.random()))
-        for i, u in enumerate(rows):
-            try:
-                rt.apps[u["conn_id"]].call((u["username"], rt.store.dec(u["password"])), "PUT", f"/workorders/{wo['sc_id']}/status", action="no_charge", wo=wo["sc_id"], write=True,
-                                           body={"Status": {"Primary": "COMPLETED", "Extended": "NO CHARGE"}, "Note": "No NTE on this work order, closing with no charge."})
-                break
-            except ScError as e:
-                if '"ErrorCode":921' not in str(e.body) or i == len(rows) - 1:
-                    raise
-                rt.refused("no_charge", u["id"], note=True)
+        sub_status(rt, wo, "no_charge", {"Status": {"Primary": "COMPLETED", "Extended": "NO CHARGE"}, "Note": "No NTE on this work order, closing with no charge."})
         rt.store.db.execute("UPDATE work_orders SET state='closed' WHERE id=?", (wo["id"],))
         rt.store.db.execute("UPDATE steps SET state='skipped' WHERE wo_id=? AND state IN ('pending','failed')", (wo["id"],))
         rt.store.db.commit()
