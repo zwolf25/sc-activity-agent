@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 from sc_activity_agent import smoke  # noqa: E402
 from sc_activity_agent.cli import build_engine  # noqa: E402
+from sc_activity_agent.launcher import lock_data_dir  # noqa: E402
 from sc_activity_agent.store import Store  # noqa: E402
 
 
@@ -28,6 +29,9 @@ def main(argv=None):
     st = Store(pathlib.Path(a.data_dir))
     if st.get("env") != "sb2":
         sys.exit(f"Refusing to run: {a.data_dir} is a {st.get('env')} instance. This script is for SB2 only.")
+    lock = lock_data_dir(a.data_dir)   # B-132: a live agent on the same folder would run the same steps in a second process (11 children for a 6-part incident, 2026-12-14)
+    if lock is None:
+        sys.exit(f"An agent is running on {a.data_dir}. Quit it first (the lock is held while it runs), then run this again.")
     engine, rt = build_engine(st, with_rt=True)
     r = smoke.run(st, engine, rt, a.store, a.trade, a.photos, a.checklists, a.rework, log=print)
     for seq, kind, state, err in r["steps"]:

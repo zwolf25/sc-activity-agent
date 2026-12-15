@@ -85,3 +85,14 @@ def test_settle_idle_commits_only_threads_with_the_prefix(tmp_path, capsys):
     assert not s._conns[web.ident].in_transaction and "web request left a database transaction open" in capsys.readouterr().out
     go.set()
     web.join()
+
+
+def test_migration_6_adds_the_refusal_log_to_a_v5_db(tmp_path):
+    s = Store(tmp_path)
+    s.db.execute("DROP TABLE refusal_log")
+    s.db.execute("PRAGMA user_version=5")
+    s.db.commit()
+    s.db.close()
+    s2 = Store(tmp_path)
+    assert s2.db.execute("PRAGMA user_version").fetchone()[0] == 6
+    assert s2.db.execute("SELECT COUNT(*) FROM refusal_log").fetchone()[0] == 0

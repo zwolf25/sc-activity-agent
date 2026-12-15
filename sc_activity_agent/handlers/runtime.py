@@ -89,10 +89,24 @@ class Runtime:
         tried = p.get("tried", []) + ([p["user"]] if p.get("user") else [])
         if p.get("user"):
             self.refused(step["kind"], p["user"], note=True)
+            self._log_refusal(wo, step, p["user"])
         if not p.get("user") or not [r for r in self.candidates(wo["location"], step["kind"], json.loads(wo["ctx"])) if r["id"] not in tried]:
             return False
         self.store.db.execute("UPDATE steps SET payload=? WHERE id=?", (json.dumps({**{k: v for k, v in p.items() if k != "user"}, "tried": tried}), step["id"]))
         return True
+
+    def _log_refusal(self, wo, step, uid):
+        """B-134: keep the refusal for good with the user's roles and the failing call's HTTP status and text from the audit log."""
+        db = self.store.db
+        u = db.execute("SELECT username FROM users WHERE id=?", (uid,)).fetchone()
+        if u is None:
+            return
+        snap = (self.store.get("user_limits") or {}).get(u["username"]) or {}
+        call = db.execute("SELECT http, detail FROM api_log WHERE sc_wo=? AND user=? AND http>=400 ORDER BY id DESC LIMIT 1", (wo["sc_id"], u["username"])).fetchone()
+        db.execute("INSERT INTO refusal_log(at, sc_wo, kind, user_id, username, roles, apm, http, detail) VALUES(?,?,?,?,?,?,?,?,?)",
+                   (time.time(), wo["sc_id"], step["kind"], uid, u["username"], json.dumps(snap.get("roles")), int(bool(snap.get("apm"))),
+                    call["http"] if call else None, (call["detail"] or "")[:300] if call else None))
+        db.commit()
 
     def refused(self, kind, uid=None, note=False):
         """0.22.3: users a step kind refused in the last REFUSED_DAYS days. note=True records `uid` together with the fingerprint of their

@@ -13,7 +13,7 @@ def build(rt, call, ctx_of):
     def answer_checklists(wo, step):
         """B-22: before the primary tech checks out, answer every checklist the location has for the WO's trade (Settings toggle, off by
         default). One answer per question per visit (Attempt = visit). A picture question gets the WO's photo set, side by side. Fail-soft:
-        any API refusal is audited and skipped, so the check-out still goes through. Questions per asset (B-23/B-24) are skipped."""
+        any API refusal is audited and skipped, so the check-out still goes through. Checklists answered per asset are skipped (the field that names the asset is not known, B-22)."""
         c, p = ctx_of(wo), json.loads(step["payload"])
         visit = p.get("visit", 1)
         if not rt.store.get("checklists", {}).get("on") or p.get("tech", 0) or visit in c.get("checklists", []) or not c.get("provider_id"):
@@ -23,7 +23,8 @@ def build(rt, call, ctx_of):
             app, user = rt.user_for(wo["location"], "check_out", wo, step)
             found = app.call(user, "GET", "/checklists/detail", action="checklist_read", wo=wo["sc_id"], write=False,
                              params={"tradeName": wo["trade"], "storeId": loc["store_id"], "subscriberId": loc["subscriber_id"]}) or {}
-            qs = [q for lst in found.get("CheckListDetails", []) for q in lst.get("Questions", [])]
+            # the per-asset flag is on the checklist (SB2 2026-12-14: list 2380 has it, its questions do not): the response names no asset we know how to send
+            qs = [q for lst in found.get("CheckListDetails", []) if not lst.get("DisplayForEachAsset") for q in lst.get("Questions", [])]
             uid = sc_user_id(app, user, wo) if qs else None
             left = []
             for q in qs:

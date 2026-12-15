@@ -15,6 +15,7 @@ DEFAULTS = {
     "asset_on_create": 0, "asset_on_site": 0,   # % of new WOs created with a seeded asset, and of the rest where the provider attaches one on site (B-23, B-24)
     "rt_asset": 100,   # % of HVAC and Refrigeration WOs without an asset that get a seeded refrigerant asset before the final check-out
     "photo_before": 0, "photo_after": 0, "star_rating": 0, "rework": 0,   # % of new WOs that get a before photo, and of finished WOs that get an after photo on the closing note
+    "rework_again": 0, "rework_proposal": 0,   # B-65: % of second reviews that send the provider back again, and of return visits that open with a proposal
     "followup_found": 2, "followup_incident": 1,   # B-27: % of finished WOs whose provider finds work for another trade (a linked child WO), and % of new WOs that are an incident parent with phased children
     "resume_policy": "catch_up",
 }

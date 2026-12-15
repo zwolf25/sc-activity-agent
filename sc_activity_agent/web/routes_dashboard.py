@@ -1,0 +1,60 @@
+"""Dashboard page and its offline-gap notices (B-133, split out of app.py)."""
+import json
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from fastapi import Query, Request
+from fastapi.responses import RedirectResponse
+
+from .. import status
+from .app import STAMP
+
+
+def gap_text(g, z):
+    """Readable offline notice: local times, how long, and what the agent did about it."""
+    a, b = (datetime.fromtimestamp(g[k], z) for k in ("start", "end"))
+    mins = max(1, round((g["end"] - g["start"]) / 60))
+    span = f"{mins} min" if mins < 120 else f"{mins / 60:.0f} h"
+    fmt = STAMP
+    moved = f"{g['steps']} scheduled steps were moved forward to make up for it." if g["steps"] else "No scheduled steps were affected."
+    return f"The agent was not running from {a.strftime(fmt)} to {b.strftime(fmt)} ({span}), for example while the computer slept or the app was updated. {moved}"
+
+
+def register(app, store, db, page, stamp, pair_status):
+    @app.get("/dashboard")
+    def dashboard(request: Request, page_no: int = Query(1, alias="page"), hide_done: str = "", hide_skipped: str = "", f: str = "", w: str = ""):
+        # f marks a submitted filter form, so unchecked means off; a plain visit uses the last choice (both hidden at first)
+        if f:
+            store.put("dashboard_hide", {"done": bool(hide_done), "skipped": bool(hide_skipped)})
+        else:
+            saved_hide = store.get("dashboard_hide") or {}
+            hide_done, hide_skipped = saved_hide.get("done", True), saved_hide.get("skipped", True)
+        tz = store.get("tz", "America/New_York")
+        # the choice is remembered, but only for the week it was made in: a new week starts on "this week" again
+        mon = status.week_start(tz)
+        saved = store.get("dashboard_week") or {}
+        if w in ("this", "next"):
+            store.put("dashboard_week", {"w": w, "monday": mon.date().isoformat()})
+        else:
+            w = saved.get("w", "this") if saved.get("monday") == mon.date().isoformat() else "this"
+        shown = mon + timedelta(days=7 if w == "next" else 0)
+        rows, total, pages, cur = status.week(db, tz, hide_done=bool(hide_done), hide_skipped=bool(hide_skipped), page=page_no, weeks_ahead=int(w == "next"))
+        z = ZoneInfo(tz)
+        links = {w["sc_id"]: status.link_text(json.loads(w["ctx"])) for w in db.execute(f"SELECT sc_id, ctx FROM work_orders WHERE sc_id IN ({','.join('?' * len(rows))})", [r["sc_id"] for r in rows])} if rows else {}
+        week = [dict(r, link=links.get(r["sc_id"], ""), when=stamp(r["due_at"], z), detail="Trade and issue are picked at creation" if r["kind"] == "create_wo" else status.detail(r["kind"], json.loads(r["payload"]))) for r in rows]
+        return page(request, "dashboard", stages=status.by_stage(db), week=week, total=total, pages=pages, cur=cur, w=w, span=f"{shown:%b %d} to {shown + timedelta(days=6):%b %d}", hide_done=bool(hide_done), hide_skipped=bool(hide_skipped),
+                    gaps=[dict(g, i=i, text=gap_text(g, z)) for i, g in enumerate(store.get("gaps", [])) if not g["acked"]],
+                    blocked=[p["name"] for p in pair_status() if p["state"] == "blocked"])
+
+    @app.post("/gap/dismiss-all")
+    def dismiss_all_gaps():
+        store.put("gaps", [dict(g, acked=True) for g in store.get("gaps", [])])
+        return RedirectResponse("/dashboard", 303)
+
+    @app.post("/gap/{i}/dismiss")
+    def dismiss_gap(i: int):
+        gaps = store.get("gaps", [])
+        if 0 <= i < len(gaps):
+            gaps[i]["acked"] = True   # the shift already happened; dismissing only hides the notice
+            store.put("gaps", gaps)
+        return RedirectResponse("/dashboard", 303)

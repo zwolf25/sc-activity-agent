@@ -4,7 +4,7 @@ import json
 
 from .. import content, planner
 from ..client import Park
-from .common import insert_steps
+from .common import insert_steps, next_decision
 
 
 def build(rt, call, ctx_of):
@@ -29,7 +29,9 @@ def build(rt, call, ctx_of):
         b = {**planner.DEFAULTS, **rt.store.get("behavior", {})}
         if not rolled("rated", lambda: rt.rng.random() * 100 < b["star_rating"]):
             return confirm()
-        bad = rolled("bad", lambda: rt.rng.random() * 100 < b["rework"] and json.loads(step["payload"]).get("round", 1) < 2)   # one rework round at most, so a WO always finishes
+        # round 1 reworks at `rework`%, round 2 at `rework_again`% (B-65), round 3 never, so a WO always finishes
+        rnd = json.loads(step["payload"]).get("round", 1)
+        bad = rolled("bad", lambda: rnd < 3 and rt.rng.random() * 100 < (b["rework"] if rnd < 2 else b["rework_again"]))
         live = (call(wo, step, "GET", f"/workorders/{wo['sc_id']}") or {}).get("Status", {})   # feedback is refused (501) outside COMPLETED / PENDING CONFIRMATION
         if live.get("Extended") == "CONFIRMED":
             return   # a user already confirmed it; never overturn
@@ -61,14 +63,20 @@ def build(rt, call, ctx_of):
         rows = rt.store.db.execute("SELECT payload FROM steps WHERE wo_id=? AND kind='check_in'", (wo["id"],)).fetchall()
         visit = max([json.loads(r["payload"]).get("visit", 1) for r in rows] + [1]) + 1
         t_in = engine.snap(step["due_at"] + 86400, wo["location"])
+        b = {**planner.DEFAULTS, **rt.store.get("behavior", {})}
+        prop = []
+        if b["rework_proposal"] and rt.rng.random() * 100 < b["rework_proposal"]:   # B-65: more work found, so a proposal comes first and the return visit waits for its approval
+            decide_at, k = next_decision(rt, wo, t_in, "proposal_review_days")
+            prop = [("proposal_create", t_in, {"situation": "proposal"}), ("proposal_decide", decide_at, {"approve": True, "after_days": k})]
+            t_in = engine.snap(decide_at + 3600, wo["location"])
         t_out = t_in + int(rt.rng.uniform(1.5, 3) * 3600)
         t_rev = t_out + rt.rng.randint(3600, 86400)
         rt.store.db.execute("UPDATE steps SET payload=? WHERE wo_id=? AND seq=?", (json.dumps({**json.loads(step["payload"]), "unsatisfactory": True}), wo["id"], step["seq"]))
         rt.store.db.execute("UPDATE steps SET due_at=due_at+? WHERE wo_id=? AND seq>? AND state='pending'", (t_rev - step["due_at"], wo["id"], step["seq"]))
-        insert_steps(rt.store, wo["id"], step["seq"], [
+        insert_steps(rt.store, wo["id"], step["seq"], prop + [
             ("prov_note", t_in - 3600, {"situation": "rework"}),
             ("check_in", t_in, {"visit": visit, "tech": 0, "situation": "return"}),
             ("check_out", t_out, {"visit": visit, "final": True, "situation": "complete"}),
-            ("review", t_rev, {"situation": "review", "round": 2})])
+            ("review", t_rev, {"situation": "review", "round": json.loads(step["payload"]).get("round", 1) + 1})])
 
     return {"review": review}

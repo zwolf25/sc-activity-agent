@@ -947,6 +947,12 @@ def _checkout(tmp_path, on=True, defs=CHECKLIST, after=False, profile=None, **ct
     return s, wo, sent
 
 
+def test_a_per_asset_checklist_is_skipped_whole(tmp_path):   # B-22: the flag is on the checklist, as ServiceChannel sends it (SB2 list 2380)
+    per_asset = {"CheckListDetails": [{"Id": 2380, "DisplayForEachAsset": True, "Questions": [CHECKLIST["CheckListDetails"][0]["Questions"][0]]}]}
+    _, _, sent = _checkout(tmp_path, defs=per_asset)
+    assert not [x for x in sent if x[1] == "/checklists/CheckListResponse"] and sent[-1][1].endswith("/universalCheckOut")
+
+
 def test_checklist_questions_are_answered_once_per_visit_before_check_out(tmp_path):
     s, wo, sent = _checkout(tmp_path)
     assert sent[0][1] == "/checklists/detail" and sent[0][2] == {"tradeName": "HVAC", "storeId": "HQ-NYC", "subscriberId": 5}
@@ -1036,7 +1042,7 @@ def test_after_photo_goes_on_a_closing_note_after_the_final_check_out(tmp_path):
     assert [x[1] for x in _checkout(tmp_path / "b", on=False)[2]] == ["/workorders/9/universalCheckOut"]
 
 
-def _review(tmp_path, behavior, live=None):
+def _review(tmp_path, behavior, live=None, payload="{}"):
     from types import SimpleNamespace
     s = setup(tmp_path)
     s.put("behavior", behavior)
@@ -1054,7 +1060,7 @@ def _review(tmp_path, behavior, live=None):
     for seq, kind in enumerate(["check_in", "check_out", "review", "invoice_submit"], 1):
         s.db.execute("INSERT INTO steps(wo_id,seq,kind,due_at,payload) VALUES(?,?,?,?,?)", (wo["id"], seq, kind, 1000 + seq, json.dumps({"visit": 1})))
     s.db.commit()
-    st = {"kind": "review", "seq": 3, "due_at": NOW, "payload": "{}"}
+    st = {"kind": "review", "seq": 3, "due_at": NOW, "payload": payload}
     make_handlers(rt)["review"](SimpleNamespace(snap=lambda t, loc=None: t), wo, st)
     return s, wo, seen
 
@@ -1068,6 +1074,24 @@ def test_unsatisfactory_review_posts_feedback_and_plans_a_return(tmp_path):
     assert [r[0] for r in rows] == ["check_in", "check_out", "review", "prov_note", "check_in", "check_out", "review", "invoice_submit"]
     from sc_activity_agent.status import stage
     assert stage([("check_out", {"final": True}), ("review", json.loads(s.db.execute("SELECT payload FROM steps WHERE wo_id=? AND seq=3", (wo["id"],)).fetchone()[0]))]) == "Unsatisfactory"
+
+
+def test_second_rework_round_and_a_proposal_first_return_visit(tmp_path):   # B-65
+    kinds = lambda s, wo: [r[0] for r in s.db.execute("SELECT kind FROM steps WHERE wo_id=? ORDER BY seq", (wo["id"],))]
+    rated = {"star_rating": 100, "rework": 100, "rework_again": 100}
+    s, wo, seen = _review(tmp_path / "a", rated, payload='{"round": 2}')   # round 2 reworks again, and the next review is round 3
+    assert seen[-1][2]["Answer"] == "unsatisfactory" and kinds(s, wo).count("check_in") == 2
+    assert json.loads(s.db.execute("SELECT payload FROM steps WHERE wo_id=? AND kind='review' AND seq=7", (wo["id"],)).fetchone()[0])["round"] == 3
+    _, _, seen = _review(tmp_path / "b", {**rated, "rework_again": 0}, payload='{"round": 2}')   # default: one rework round only
+    assert seen[-1][2]["Answer"] == "satisfactory"
+    _, _, seen = _review(tmp_path / "c", rated, payload='{"round": 3}')   # never a third
+    assert seen[-1][2]["Answer"] == "satisfactory"
+    s, wo, _ = _review(tmp_path / "d", {**rated, "rework_proposal": 100, "proposal_review_days": 2})
+    assert kinds(s, wo)[3:8] == ["proposal_create", "proposal_decide", "prov_note", "check_in", "check_out"]
+    due = {r[0]: r[1] for r in s.db.execute("SELECT kind, due_at FROM steps WHERE wo_id=? AND seq>3", (wo["id"],))}
+    assert due["check_in"] > due["proposal_decide"] > due["proposal_create"]
+    s, wo, _ = _review(tmp_path / "e", rated)
+    assert "proposal_create" not in kinds(s, wo)
 
 
 def test_rated_review_confirms_with_stars_and_defaults_stay_plain(tmp_path):
@@ -1153,6 +1177,8 @@ def test_rotate_user_hands_a_step_to_each_other_user_once_then_gives_up(tmp_path
     assert rt.rotate_user(wo, st)
     b = rt.user_for("HQ-NYC", "review", wo, st)[1][0]
     assert a != b and not rt.rotate_user(wo, st)   # both tried: the step fails for good
+    log = s.db.execute("SELECT kind, username FROM refusal_log ORDER BY id").fetchall()   # B-134
+    assert [r[0] for r in log] == ["review", "review"] and len({r[1] for r in log}) == 2
 
 
 def test_a_user_a_step_kind_refused_is_tried_last_for_a_week(tmp_path):

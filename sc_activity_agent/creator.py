@@ -263,8 +263,11 @@ class Creator:
     def _incident_parent(self, loc, dashboard, ours):
         """B-27 Scenario B: (Disaster Recovery issue, make kwargs) for a new incident parent, or None when this location already has an
         open incident or the parent issue is not ours there (the WO then falls back to an ordinary one)."""
-        open_one = self.store.db.execute("SELECT 1 FROM work_orders WHERE location=? AND state='active' AND json_extract(ctx,'$.incident') IS NOT NULL",
-                                         (loc["store_id"],)).fetchone()
+        # B-131: open = the parent or one of its children still has a step to run; a finished incident must not block this location for good
+        open_one = self.store.db.execute(
+            "SELECT 1 FROM work_orders p WHERE p.location=? AND p.state='active' AND json_extract(p.ctx,'$.incident') IS NOT NULL AND EXISTS ("
+            "SELECT 1 FROM work_orders w JOIN steps s ON s.wo_id=w.id WHERE w.state='active' AND s.state IN ('pending','failed') "
+            "AND (w.id=p.id OR json_extract(w.ctx,'$.parent')=p.sc_id))", (loc["store_id"],)).fetchone()
         issue = generator.find(self._issues(loc, dashboard), *generator.INCIDENT_PARENT)
         if open_one or not issue or issue["trade"] not in ours or not self._resolves(loc, issue):
             return None
@@ -353,7 +356,18 @@ class Creator:
         if issue.get("attach_required") or self.rng.random() * 100 < b["photo_before"]:   # B-95: an issue that requires an attachment gets its before photo whatever the slider says
             self._attach_before(app, user, r["id"], issue["trade"], ctx, loc["store_id"])
         add_plan(self.store, loc["store_id"], issue["trade"], r["id"], plan, ctx, now)
+        if parent:
+            self._spend_slot(loc)
         return r["id"]
+
+    def _spend_slot(self, loc):
+        """B-124: a linked child takes one of the location's creation slots left today (the latest one), so `wo_per_month` stays the total volume.
+        With none left, the day simply runs over: the daily limit in `caps.py` still counts it."""
+        slots = self.store.get("create_slots", {"day": {}, "due": []})
+        mine = [s for s in slots["due"] if s["loc"] == loc["store_id"]]
+        if mine:
+            slots["due"].remove(max(mine, key=lambda s: s["at"]))
+            self.store.put("create_slots", slots)
 
     def _attach_asset(self, app, user, wo_id, asset):
         """B-27: the parent's asset on a child, after the create, so a refusal only skips the attach instead of leaving a VOID shell."""

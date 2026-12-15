@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## v0.29.0 - 2026-12-14
+- Restart the agent after updating. Nothing pauses; plans already saved run as before. The database gains a table (migration 6): do not go back to an older version afterwards without restoring a backup.
+- New: the agent tidies itself every hour. It closes plans that have nothing left to do (a person finished the WO in ServiceChannel, or its invoice steps were skipped), and WOs ServiceChannel no longer has once they are 3 days overdue. A finished incident no longer stops the next incident at that location. The Dashboard tiles stop counting those WOs.
+- Changed: linked children of an incident now use up that location's creation slots for the day, so Work orders per month counts them.
+- New: a permanent refusal log keeps every step ServiceChannel refused, with the user's roles and the error. It feeds a later role-to-action rule.
+- New: two Behavior sliders, Second rework round % and Rework visits that start with a proposal %. Both default to 0, so nothing changes until you raise them. The proposal path was run on SB2.
+- Fixed: a checklist that ServiceChannel marks as answered per asset is skipped instead of answered without an asset.
+- Fixed: `scripts/live_sb2.py` refuses to run while an agent is running on that data folder.
+- Smaller download: the photo library is 7.5 MB lighter (JPEG quality 60).
+- Internal: the console's Dashboard, Errors and Behavior routes moved out of `web/app.py`.
+
 ## v0.28.0 - 2026-12-14
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.
 - New: the agent saves why it was paused (console, command line, Telegram, a daily limit, an update, demo cleanup). `agent status` and a banner on every page show who paused it and when.

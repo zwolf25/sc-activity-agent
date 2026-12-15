@@ -158,7 +158,7 @@ def cmd_run(args, store):
         threading.Thread(target=uvicorn.run, args=(create_app(store, engine, rt),),
                          kwargs={"host": "127.0.0.1", "port": port, "log_level": "warning"}, daemon=True).start()
         print(f"Console: http://127.0.0.1:{port}")
-    from . import caps, demo_cleanup, pickup, smoke, update
+    from . import caps, demo_cleanup, pickup, smoke, tidy, update
     from . import cleanup
     from .creator import Creator
     creator = Creator(store, rt, rt.rng)
@@ -172,7 +172,7 @@ def cmd_run(args, store):
             caffeinate = awake.sync(store, caffeinate)
             engine.paused_at = store.get("paused_at")
             # one failing piece must not stop the others, or the whole agent
-            for name, fn in (("limits", lambda: caps.check(store)), ("update pause", lambda: update.recover(store, engine)), ("step", engine.tick), ("update", lambda: (update.check(store), [])[1]),
+            for name, fn in (("limits", lambda: caps.check(store)), ("tidy", lambda: tidy.tick(store)), ("update pause", lambda: update.recover(store, engine)), ("step", engine.tick), ("update", lambda: (update.check(store), [])[1]),
                              ("create", creator.tick), ("watch", lambda: watch(store, rt)), ("pickup", lambda: pickup.tick(store, rt, creator)),
                              ("cleanup", lambda: sweep_in_thread(store, rt)), ("demo cleanup", lambda: demo_cleanup.tick(store, rt, engine)),
                              ("smoke", lambda: smoke.tick(store, engine, rt))):

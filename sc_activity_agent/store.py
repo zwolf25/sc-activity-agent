@@ -69,6 +69,12 @@ MIGRATIONS = [
       state TEXT NOT NULL DEFAULT 'pending', reason TEXT NOT NULL DEFAULT '', done_at REAL, UNIQUE(kind, rid));
     CREATE INDEX IF NOT EXISTS demo_cleanup_state ON demo_cleanup_items(state, kind, rid);
     """,
+    # 6 (B-134): one row per step ServiceChannel refused to a user, with the user's roles then. Kept for good (B-129 needs months of it).
+    """
+    CREATE TABLE IF NOT EXISTS refusal_log(
+      id INTEGER PRIMARY KEY, at REAL NOT NULL, sc_wo INTEGER, kind TEXT NOT NULL, user_id INTEGER, username TEXT,
+      roles TEXT, apm INTEGER, http INTEGER, detail TEXT);
+    """,
 ]
 
 
