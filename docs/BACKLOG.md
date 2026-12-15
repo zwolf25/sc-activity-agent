@@ -21,12 +21,10 @@ Ordered list of enhancements after v1. The order is the priority: rank 1 is next
 | 5 | B-15 | Provider-side PM WOs: find PM WOs and move them through the process. Subscribers cannot create PMs through the API, so the agent only picks up existing ones | L, spike | PM is a large share of real volume | Zac |
 | 6 | B-26 | PM compliance flows: pass and fail documentation, and the related follow-up | L, spike | Builds on B-15 | Zac |
 | 7 | B-05 | Per-location behavior overrides | M | Locations should differ in volume and trade mix | Claude |
-| 8 | B-07 | Seasonal and holiday weighting (HVAC in summer, quiet holidays) | M | Flat weekday activity is an easy tell | Claude |
-| 9 | B-13 | Repeat issues on the same asset | M | B-23 shipped in 0.14.0, so this is unblocked. Feeds repeat-repair reports | Claude |
-| 10 | B-80 | Asset condition after repair: when a WO with an attached asset closes, the provider updates the asset (condition up, last service date) on a share of WOs, and an old repeat-repair asset gets a replacement. Spike which fields a Provider may change | M, spike | Asset history that never changes after a repair looks seeded; pairs with B-13 | Claude |
+| 8 | B-07 | Seasonal and holiday weighting (HVAC in summer). Zac 2026-12-15: holidays are not simply quiet; they can be busier at locations with more shopping traffic, so volume needs a dated multiplier calendar plus a per-location traffic class (high-traffic retail up, office or closed down). Design together with B-05 | M | Flat weekday activity is an easy tell | Claude |
+| 10 | B-80 | Asset condition after repair: when a WO with an attached asset closes, the provider updates the asset (condition up, last service date) on a share of WOs, and an old repeat-repair asset gets a replacement. Spiked 2026-12-15: `PUT /assets/{id}` is ambiguous (500) and guessed sub-paths are 404, so no write route is known; blocked until we get the Swagger path for `UpdateAssetRepairStatus` and `UpdateAsset` (`docs/api-notes.md`) | M, blocked | Asset history that never changes after a repair looks seeded; pairs with B-13 | Claude |
 | 11 | B-04 | Deep link from the console to the WO in the ServiceChannel Subscriber view, in place of a WO detail page | S, spike | Finds the WO URL pattern. Keeps the console small | Zac |
 | 12 | B-09 | Scenario presets (quiet week, busy week, storm surge) | S | One click to change load | Claude |
-| 13 | B-28 | Recall WOs | M, spike. Spike 2026-11-29 (SB2): `RecallWorkOrder` on create is accepted but nothing readable shows the recall | Rework against a closed WO. Pairs with B-25 | Zac |
 | 14 | B-16 | Clock speed-up mode for demos on SB2 | M | A full lifecycle in minutes | Claude |
 | 15 | B-29 | Avoided WOs: Guided Troubleshooting resolves the issue, and duplicate WOs are detected and avoided | L, spike | Tests the "WO never gets created" paths. Must not flag a B-27 child as a duplicate of its parent | Zac |
 | 16 | B-30 | Site audits that result in WOs created | L, spike | A second source of WOs besides the issue list | Zac |
@@ -45,6 +43,7 @@ Zac's new ideas go here first, then get sized and ranked.
 ## Done
 | ID | Item | Version |
 |----|------|---------|
+| B-13 | Repeat issues and recalls (B-28 merged in): sliders `repeat_issue` 2% and `recall` 1%. A repeat reuses the issue (same location, trade, equipment, problem) of a finished WO 30 to 90 days old, a recall one 30 days old or less and sends `RecallWorkOrder`. Both reuse the earlier WO's asset when it had one, at most 3 per issue, no asset needed. SB2 spike: no repeat flag in the API. Recall link still unverified in the UI | 0.30.0 |
 | B-131 | Tidy: every hour the agent closes unfinished plans with nothing pending or failed and no activity for a day, closes WOs ServiceChannel no longer has (not found, due over 3 days ago), and a finished incident no longer blocks the next one at its location | 0.29.0 |
 | B-124 | Linked children use creation slots: an incident parent's children spend that location's later slots for the day, so `wo_per_month` counts them | 0.29.0 |
 | B-132 | `scripts/live_sb2.py` takes the data-dir lock and refuses when an agent runs on that folder | 0.29.0 |

@@ -249,6 +249,12 @@ class Creator:
             if parent:
                 issue, kw = parent
                 return self._make(loc, issue, **kw)
+        for key, lo, hi in (("recall", 0, 30), ("repeat_issue", 30, 90)):   # B-28 before B-13: a recall wins when both roll
+            if b[key] and self.rng.random() * 100 < b[key]:
+                hit = self._prior(loc, ours, lo, hi, self._issues(loc, dashboard))
+                if hit:
+                    issue, prior = hit
+                    return self._make(loc, issue, asset=prior["ctx"].get("asset_id"), prior=(key, prior["sc_id"]))
         issue = None
         for _ in range(8):   # redraw until one resolves on the location's dashboard; bounded to stay under the rate limit
             cand = generator.pick(self.rng, pool, self.store.get("trade_mix"))
@@ -259,6 +265,28 @@ class Creator:
         if not issue:
             raise ScError(409, f"no issue resolves on the dashboard of {loc['store_id']}", "create")
         return self._make(loc, issue)
+
+    def _prior(self, loc, ours, lo, hi, all_issues):
+        """B-13, B-28: a finished WO of ours at this location, `lo` to `hi` days old, whose issue still resolves on the dashboard and has fewer than
+        3 repeats or recalls already. Returns (issue, row with ctx dict) or None."""
+        now = self.clock()
+        rows = self.store.db.execute(
+            "SELECT sc_id, trade, ctx FROM work_orders w WHERE location=? AND state!='cancelled' AND created_at BETWEEN ? AND ? "
+            "AND json_extract(ctx,'$.repeat_of') IS NULL AND json_extract(ctx,'$.recall_of') IS NULL "
+            "AND EXISTS (SELECT 1 FROM steps s WHERE s.wo_id=w.id AND s.kind='check_out' AND s.state='done')",
+            (loc["store_id"], now - hi * 86400, now - lo * 86400)).fetchall()
+        rows = [dict(r, ctx=json.loads(r["ctx"])) for r in rows]
+        self.rng.shuffle(rows)
+        for r in rows:
+            c = r["ctx"]
+            issue = c.get("equipment") and generator.find(all_issues, c["equipment"], c.get("issue", ""))
+            if not issue or issue["trade"] not in ours or not self._resolves(loc, issue):
+                continue
+            n = self.store.db.execute("SELECT COUNT(*) FROM work_orders WHERE location=? AND (json_extract(ctx,'$.repeat_of')=? OR json_extract(ctx,'$.recall_of')=?)",
+                                      (loc["store_id"], r["sc_id"], r["sc_id"])).fetchone()[0]
+            if n < 3:
+                return issue, r
+        return None
 
     def _incident_parent(self, loc, dashboard, ours):
         """B-27 Scenario B: (Disaster Recovery issue, make kwargs) for a new incident parent, or None when this location already has an
@@ -306,9 +334,9 @@ class Creator:
         """B-27: create a child of WO `parent` (FollowupWorkOrder on the create) with its own plan. The caller pins the user (pin)."""
         return self._make(loc, issue, role="child", parent=parent, desc=desc, start=start, ctx=ctx, asset=asset)
 
-    def _make(self, loc, issue, role=None, parent=None, desc=None, start=None, ctx=None, cfg=None, asset=None):
+    def _make(self, loc, issue, role=None, parent=None, desc=None, start=None, ctx=None, cfg=None, asset=None, prior=None):
         """Create one WO for `issue` and save its plan. start: a known visit time (B-27 children and incident parents). parent: link the new
-        WO as a child of that WO. asset: attach this asset after the create (fail-soft), in place of the asset_on_create roll."""
+        WO as a child of that WO. asset: attach this asset after the create (fail-soft), in place of the asset_on_create roll. prior: ("repeat_issue" or "recall", earlier WO id), B-13 and B-28; a recall sends RecallWorkOrder."""
         now = self.clock()
         dashboard = self.dashboard(loc)
         area = self.store.get("area_id", DEFAULT_AREA)
@@ -328,6 +356,8 @@ class Creator:
             body["Description"] = desc
         if parent:
             body["FollowupWorkOrder"] = parent   # links the new WO as a child (SB2 spike 2026-11-29)
+        if prior and prior[0] == "recall":
+            body["RecallWorkOrder"] = prior[1]   # accepted on SB2, display unverified (api-notes B-28)
         given, asset = asset, None
         if not given and b["asset_on_create"] and self.rng.random() * 100 < b["asset_on_create"]:
             asset = assets.pick(self.store, self.rng, loc["store_id"], issue["item"])
@@ -344,6 +374,8 @@ class Creator:
                    equipment=issue["item"], amount="", nte=issue["nte"], category=issue["category"], **(ctx or {}))
         if parent:
             ctx["parent"] = parent
+        if prior:
+            ctx["recall_of" if prior[0] == "recall" else "repeat_of"] = prior[1]
         if given and self._attach_asset(app, user, r["id"], given):
             asset = given
         if asset:

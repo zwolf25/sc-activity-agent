@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.30.0 - 2026-12-15
+- Restart the agent after updating. Nothing pauses; plans already saved run as before.
+- New: repeat issues and recalls. Two Behavior sliders, Repeat issues % (default 2) and Recalls % (default 1). A repeat creates a new WO with the same location, trade, equipment and problem as a finished WO of ours 30 to 90 days old; a recall does the same for one 30 days old or less and sends `RecallWorkOrder` with the earlier WO. When the earlier WO had an asset, the new one gets it too, even when WOs created with an asset is 0. An issue repeats at most 3 times. ServiceChannel accepts the recall link but we have not seen it shown, so check a recall in the ServiceChannel screen before relying on it.
+
 ## v0.29.0 - 2026-12-14
 - Restart the agent after updating. Nothing pauses; plans already saved run as before. The database gains a table (migration 6): do not go back to an older version afterwards without restoring a backup.
 - New: the agent tidies itself every hour. It closes plans that have nothing left to do (a person finished the WO in ServiceChannel, or its invoice steps were skipped), and WOs ServiceChannel no longer has once they are 3 days overdue. A finished incident no longer stops the next incident at that location. The Dashboard tiles stop counting those WOs.

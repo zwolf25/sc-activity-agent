@@ -17,6 +17,7 @@ DEFAULTS = {
     "photo_before": 0, "photo_after": 0, "star_rating": 0, "rework": 0,   # % of new WOs that get a before photo, and of finished WOs that get an after photo on the closing note
     "rework_again": 0, "rework_proposal": 0,   # B-65: % of second reviews that send the provider back again, and of return visits that open with a proposal
     "followup_found": 2, "followup_incident": 1,   # B-27: % of finished WOs whose provider finds work for another trade (a linked child WO), and % of new WOs that are an incident parent with phased children
+    "repeat_issue": 2, "recall": 1,   # B-13, B-28: % of new WOs that repeat the issue of a finished WO 30 to 90 days old (same location, trade, equipment, problem), and that are a recall of one 30 days old or less
     "resume_policy": "catch_up",
 }
 

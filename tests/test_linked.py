@@ -170,3 +170,41 @@ def test_a_refused_child_is_logged_not_retried(tmp_path):
     h["incident"](None, fresh(wo), {"kind": "incident"})
     h["incident"](None, fresh(wo), {"kind": "incident"})
     assert len(app.creates()) == 3 and len(s.get("create_errors")) == 3 and not notes
+
+
+def prior_wo(s, days, sc_id=5000, **ctx):
+    """B-13/B-28: a finished WO of ours (done check_out) created `days` ago, for the Automatic Door issue."""
+    add_plan(s, "HQ", "DOORS", sc_id, [{"kind": "check_out", "due_at": NOW, "payload": {}}], {"trade": "DOORS", "location": "HQ", "issue": "Noisy", "equipment": "Automatic Door", **ctx}, NOW + 9 * 3600 - days * 86400)
+    s.db.execute("UPDATE steps SET state='done'")
+    s.db.commit()
+
+
+def test_repeat_issue_reuses_issue_and_asset_of_a_finished_wo_without_a_recall_link(tmp_path):
+    s, app, rt, c = setup(tmp_path, {"repeat_issue": 100, "recall": 0, "followup_incident": 0})
+    prior_wo(s, 45, asset_id=777)
+    c.create(rt.location("HQ"))
+    body = app.creates()[0]
+    assert body["ProblemCode"] == "Noisy" and "RecallWorkOrder" not in body
+    assert ("PUT", "/assets/workorders/9002/attach", {"AssetId": 777}) in app.calls
+    ctx = json.loads(s.db.execute("SELECT ctx FROM work_orders WHERE sc_id=9002").fetchone()[0])
+    assert ctx["repeat_of"] == 5000 and ctx["asset_id"] == 777
+
+
+def test_recall_links_a_wo_30_days_old_or_less_and_a_repeat_is_not_picked_inside_that_window(tmp_path):
+    s, app, rt, c = setup(tmp_path, {"repeat_issue": 0, "recall": 100, "followup_incident": 0})
+    prior_wo(s, 10)
+    c.create(rt.location("HQ"))
+    assert app.creates()[0]["RecallWorkOrder"] == 5000
+    assert json.loads(s.db.execute("SELECT ctx FROM work_orders WHERE sc_id=9002").fetchone()[0])["recall_of"] == 5000
+    s.put("behavior", {"repeat_issue": 100, "recall": 0, "followup_incident": 0, "photo_before": 0, "asset_on_create": 0})
+    c.create(rt.location("HQ"))   # the only finished WO is 10 days old: too young for a repeat, so this one is ordinary
+    assert "RecallWorkOrder" not in app.creates()[1]
+    assert json.loads(s.db.execute("SELECT ctx FROM work_orders WHERE sc_id=9003").fetchone()[0]).get("repeat_of") is None
+
+
+def test_an_issue_repeats_at_most_three_times(tmp_path):
+    s, app, rt, c = setup(tmp_path, {"repeat_issue": 100, "recall": 0, "followup_incident": 0})
+    prior_wo(s, 45)
+    for _ in range(4):
+        c.create(rt.location("HQ"))
+    assert [json.loads(r[0]).get("repeat_of") for r in s.db.execute("SELECT ctx FROM work_orders WHERE sc_id>9000 ORDER BY sc_id")][:4].count(5000) == 3
