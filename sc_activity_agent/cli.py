@@ -29,6 +29,9 @@ def cmd_status(args, store):
     now = time.time()
     q = lambda sql, *a: store.db.execute(sql, a).fetchone()[0]
     print(f"agent {__version__}  env={store.get('env')}  paused={store.get('paused_at') is not None}")
+    why = store.get("pause_why")
+    if why and store.get("paused_at") is not None:
+        print(f"paused by {why['by']} at {time.strftime('%Y-%m-%d %H:%M', time.localtime(why['at']))}")
     print(f"WOs active={q('SELECT COUNT(*) FROM work_orders WHERE state=?', 'active')}  "
           f"steps pending={q('SELECT COUNT(*) FROM steps WHERE state=?', 'pending')}  "
           f"failed={q('SELECT COUNT(*) FROM steps WHERE state=?', 'failed')}  "
@@ -169,7 +172,7 @@ def cmd_run(args, store):
             caffeinate = awake.sync(store, caffeinate)
             engine.paused_at = store.get("paused_at")
             # one failing piece must not stop the others, or the whole agent
-            for name, fn in (("limits", lambda: caps.check(store)), ("step", engine.tick), ("update", lambda: (update.check(store), [])[1]),
+            for name, fn in (("limits", lambda: caps.check(store)), ("update pause", lambda: update.recover(store, engine)), ("step", engine.tick), ("update", lambda: (update.check(store), [])[1]),
                              ("create", creator.tick), ("watch", lambda: watch(store, rt)), ("pickup", lambda: pickup.tick(store, rt, creator)),
                              ("cleanup", lambda: sweep_in_thread(store, rt)), ("demo cleanup", lambda: demo_cleanup.tick(store, rt, engine)),
                              ("smoke", lambda: smoke.tick(store, engine, rt))):
@@ -186,7 +189,7 @@ def cmd_run(args, store):
 
 
 def cmd_pause(args, store):
-    build_engine(store).pause()
+    build_engine(store).pause("command line")
     print("Paused. Writes are blocked until `agent resume`.")
 
 
@@ -292,6 +295,11 @@ def cmd_plan(args, store):
     import datetime as dt
     wo = store.db.execute("SELECT * FROM work_orders WHERE sc_id=?", (args.wo,)).fetchone() or sys.exit("No such work order.")
     print(f"WO {wo['sc_id']} {wo['location']} {wo['trade']} state={wo['state']}")
+    import json
+
+    from .status import link_text
+    if link := link_text(json.loads(wo["ctx"])):
+        print(f"  linked: {link}")
     for st in store.db.execute("SELECT * FROM steps WHERE wo_id=? ORDER BY seq", (wo["id"],)):
         due = dt.datetime.fromtimestamp(st["due_at"]).strftime("%a %m-%d %H:%M")
         print(f"  step {st['id']:>4}  {st['seq']:>2} {st['kind']:<16} {st['state']:<8} due {due}" + (f"  {st['error'][:80]}" if st["error"] else ""))

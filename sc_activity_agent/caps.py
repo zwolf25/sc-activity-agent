@@ -44,6 +44,7 @@ def check(store, clock=time.time):
             store.put("cap_hit", None)
         return []
     store.put("paused_at", now)
+    store.put("pause_why", {"by": "daily limit", "at": now})
     store.put("cap_hit", {"at": now, "why": why})
     Alerts(store).send("cap", f"Paused by a daily limit: {why}. Raise the limit on the Settings page or wait for tomorrow, then Resume.", event="cap_hit")
     return [("limit", f"paused: {why}")]

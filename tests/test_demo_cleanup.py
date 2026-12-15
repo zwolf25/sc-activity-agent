@@ -251,7 +251,7 @@ def test_fast_mode_pauses_the_agent_only_while_working(tmp_path):
     seen = []
 
     class Engine:
-        def pause(self):
+        def pause(self, by="operator"):
             s.put("paused_at", 123.0)
 
         def resume(self, policy):

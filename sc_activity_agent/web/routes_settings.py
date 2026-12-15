@@ -56,6 +56,14 @@ def register(app, background, db, engine, page, rt, store):
     def issue_list_file():
         return FileResponse(Path(__file__).parent.parent / "SCActivityAgentIssueList.xlsx", filename="SCActivityAgentIssueList.xlsx")
 
+    @app.post("/issue-list/reload")
+    def issue_list_reload():
+        """B-123: drop the cached dashboard issue lists, so the next create reads the list again instead of waiting up to a day."""
+        files = list(store.dir.glob("issuelist-*.json"))
+        for f in files:
+            f.unlink()
+        return RedirectResponse("/settings?msg=" + quote(f"Cleared {len(files)} saved issue list(s). The next work order reads the list from ServiceChannel again."), 303)
+
     @app.post("/backup")
     def backup_now():
         update.backup(store)

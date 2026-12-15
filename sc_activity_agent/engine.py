@@ -48,9 +48,10 @@ class Engine:
     def paused(self):
         return self.paused_at is not None
 
-    def pause(self):
+    def pause(self, by="operator"):
         self.paused_at = self.clock()
         self.store.put("paused_at", self.paused_at)
+        self.store.put("pause_why", {"by": by, "at": self.paused_at})   # B-122: who paused, so the status, doctor and banner can say why
 
     def resume(self, policy="catch_up"):
         """push: shift every pending step by the pause length. catch_up: spread overdue steps over the next hour."""
@@ -66,6 +67,7 @@ class Engine:
             self.store.db.commit()
         self.paused_at = None
         self.store.put("paused_at", None)
+        self.store.put("pause_why", None)
 
     def due(self, now):
         return self.store.db.execute(

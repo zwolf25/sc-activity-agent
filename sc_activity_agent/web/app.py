@@ -138,7 +138,7 @@ def create_app(store, engine=None, rt=None):
         failed = db.execute("SELECT COUNT(*) FROM steps WHERE state='failed'").fetchone()[0]
         base = dict(request=request, nav=NAV, here=name, env=store.get("env"), version=__version__,
                     paused=store.get("paused_at") is not None, failed=failed,
-                    port=store.get("port"), twin_port=store.get("twin_port"), setup=setup_checks(), update=update.pending(store), update_busy=bool(update.in_progress(store)), asset_todo=assets.unseeded(store), asset_seed={k: v for k, v in store.get("assets_seed", {}).items() if v["state"] == "error" or v["state"] in ("running", "cancelling") and time.time() - v["at"] < 1800}, cap_hit=store.get("cap_hit") if store.get("paused_at") is not None else None, net_down=stamp(store.get("net_down"), ZoneInfo(store.get("tz", "America/New_York"))) if store.get("net_down") else None)
+                    port=store.get("port"), twin_port=store.get("twin_port"), setup=setup_checks(), update=update.pending(store), update_busy=bool(update.in_progress(store)), asset_todo=assets.unseeded(store), asset_seed={k: v for k, v in store.get("assets_seed", {}).items() if v["state"] == "error" or v["state"] in ("running", "cancelling") and time.time() - v["at"] < 1800}, pause_why=(lambda w: {"by": w["by"], "at": stamp(w["at"], ZoneInfo(store.get("tz", "America/New_York")))} if w else None)(store.get("pause_why")) if store.get("paused_at") is not None else None, cap_hit=store.get("cap_hit") if store.get("paused_at") is not None else None, net_down=stamp(store.get("net_down"), ZoneInfo(store.get("tz", "America/New_York"))) if store.get("net_down") else None)
         return tpl.TemplateResponse(request, f"{name}.html", {**base, **ctx})
 
     def missing_actions():
@@ -235,7 +235,8 @@ def create_app(store, engine=None, rt=None):
         shown = mon + timedelta(days=7 if w == "next" else 0)
         rows, total, pages, cur = status.week(db, tz, hide_done=bool(hide_done), hide_skipped=bool(hide_skipped), page=page_no, weeks_ahead=int(w == "next"))
         z = ZoneInfo(tz)
-        week = [dict(r, when=stamp(r["due_at"], z), detail="Trade and issue are picked at creation" if r["kind"] == "create_wo" else status.detail(r["kind"], json.loads(r["payload"]))) for r in rows]
+        links = {w["sc_id"]: status.link_text(json.loads(w["ctx"])) for w in db.execute(f"SELECT sc_id, ctx FROM work_orders WHERE sc_id IN ({','.join('?' * len(rows))})", [r["sc_id"] for r in rows])} if rows else {}
+        week = [dict(r, link=links.get(r["sc_id"], ""), when=stamp(r["due_at"], z), detail="Trade and issue are picked at creation" if r["kind"] == "create_wo" else status.detail(r["kind"], json.loads(r["payload"]))) for r in rows]
         return page(request, "dashboard", stages=status.by_stage(db), week=week, total=total, pages=pages, cur=cur, w=w, span=f"{shown:%b %d} to {shown + timedelta(days=6):%b %d}", hide_done=bool(hide_done), hide_skipped=bool(hide_skipped),
                     gaps=[dict(g, i=i, text=gap_text(g, z)) for i, g in enumerate(store.get("gaps", [])) if not g["acked"]],
                     blocked=[p["name"] for p in pair_status() if p["state"] == "blocked"])
@@ -270,6 +271,7 @@ def create_app(store, engine=None, rt=None):
     def stage_list(request: Request, s: str = ""):
         z = ZoneInfo(store.get("tz", "America/New_York"))
         rows = [dict(r, when=stamp(r["next_due"], z) if r["next_due"] else "") for r in status.in_stage(db, s)] if s in status.STAGES else []
+        rows = [dict(r, link=status.link_text(json.loads(r["ctx"]))) for r in rows]
         return page(request, "stage", title=s, rows=rows, known=s in status.STAGES)
 
     @app.get("/errors")
@@ -399,7 +401,7 @@ def create_app(store, engine=None, rt=None):
 
     @app.post("/pause")
     def pause():
-        engine.pause() if engine else store.put("paused_at", time.time())
+        engine.pause("console") if engine else (store.put("paused_at", time.time()), store.put("pause_why", {"by": "console", "at": time.time()}))
         return RedirectResponse("/dashboard", 303)
 
     @app.post("/resume")

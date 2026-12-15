@@ -10,7 +10,21 @@ from fastapi.responses import RedirectResponse
 from urllib.parse import quote
 import json
 import time
-from .app import CAN_DO
+from .app import CAN_DO, stamp
+from ..handlers.runtime import REFUSED_DAYS
+from zoneinfo import ZoneInfo
+
+
+def permission_view(snap, refused, uid, now, zone):
+    """B-128: what the agent knows about one user's ServiceChannel permissions (the B-126 snapshot) and which actions are refused to them now.
+    A refusal counts only while the roles and Account Payable Manager flag are the same as when it was recorded, like Runtime.refused."""
+    fp = json.dumps([snap.get("roles"), snap.get("apm")]) if snap and "roles" in snap else None
+    refusals = sorted(k.split(":", 1)[1] for k, v in refused.items() if k.split(":", 1)[0] == str(uid) and isinstance(v, dict)
+                      and now - v["at"] < REFUSED_DAYS * 86400 and (v.get("perm") is None or fp in (None, v["perm"])))
+    if not snap or "roles" not in snap:
+        return {"read": None, "refused": refusals}
+    lim = {k: snap.get(k) for k in ("InvoiceLimit", "ProposalLimit") if snap.get(k) is not None}
+    return {"read": stamp(snap["at"], zone), "roles": len(snap["roles"]), "apm": snap["apm"], "limits": lim, "refused": refusals}
 
 
 def register(app, db, missing_actions, no_tech, page, rt, store):
@@ -18,9 +32,12 @@ def register(app, db, missing_actions, no_tech, page, rt, store):
     def connections(request: Request, msg: str = ""):
         conns = [dict(c, users=[dict(u) for u in db.execute("SELECT id,username,label,can_do FROM users WHERE conn_id=?", (c["id"],))])
                  for c in db.execute("SELECT id,side,name,client_id,provider_id FROM connections ORDER BY side DESC, id")]
+        snaps, refused, now = store.get("user_limits") or {}, store.get("refused", {}), time.time()
+        zone = ZoneInfo(store.get("tz", "America/New_York"))
         for c in conns:
             for u in c["users"]:
                 u["can_do"] = json.loads(u["can_do"])
+                u["perm"] = permission_view(snaps.get(u["username"]), refused, u["id"], now, zone)
             c["actions"] = CAN_DO[c["side"]]
         return page(request, "connections", conns=conns, idle=[a for a in missing_actions()], techless=no_tech(), msg=msg, dashboard=info if isinstance(info := store.get("dashboard_info"), dict) else {},
                     subscriber_id=store.get("subscriber_id", ""))

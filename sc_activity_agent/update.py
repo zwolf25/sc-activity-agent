@@ -196,6 +196,16 @@ def in_progress(store):
     return None
 
 
+def recover(store, engine, clock=time.time):
+    """B-122: an update that died between its pause and its resume (the updater killed, the machine slept) must not leave the agent
+    paused for good. Resumes a pause the update set once the update is 15 minutes old and no longer running. Returns log lines."""
+    why = store.get("pause_why") or {}
+    if store.get("paused_at") is None or why.get("by") != "update" or clock() - why.get("at", 0) < 900 or in_progress(store):
+        return []
+    engine.resume(store.get("resume_policy", "catch_up"))
+    return [("resumed", "the update that paused the agent never finished")]
+
+
 def notes_blocks(notes):
     """Release notes (the CHANGELOG bullets) as [(kind, text)] with kind h, li or p, for the Updating page. Bold and code marks are dropped."""
     out = []
@@ -228,12 +238,15 @@ def _apply(store, tag, run=subprocess.run, pip=_pip, restart=_restart, stop=_sto
     if not r:
         return False, "No update repository configured."
     was_paused = store.get("paused_at") is not None
-    store.put("paused_at", store.get("paused_at") or time.time())
+    if not was_paused:
+        store.put("paused_at", time.time())
+        store.put("pause_why", {"by": "update", "at": time.time()})
     saved = backup(store)
     res = pip(_spec(r, tag))
     if res.returncode:
         if not was_paused:
             store.put("paused_at", None)
+            store.put("pause_why", None)
         return False, f"Install failed, nothing changed: {res.stderr[-300:]}"
     # new code runs migrations when it opens the store; resume only if we paused it
     args = [sys.executable, "-m", "sc_activity_agent.cli", "--data-dir", str(store.dir), "status"]

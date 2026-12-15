@@ -170,7 +170,7 @@ class Alerts:
         elif d == "p":
             out = "Already paused." if engine.paused else "Paused. Resume it from the console."
             if not engine.paused:
-                engine.pause()
+                engine.pause("Telegram")
         elif d == "u":
             engine.resume(self.store.get("resume_policy", "catch_up"))
             out = "Resumed."

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v0.28.0 - 2026-12-14
+- Restart the agent after updating. Nothing pauses; plans already saved run as before.
+- New: the agent saves why it was paused (console, command line, Telegram, a daily limit, an update, demo cleanup). `agent status` and a banner on every page show who paused it and when.
+- Fixed: an update that stopped between its pause and its resume could leave the agent paused. The agent now resumes that pause by itself after 15 minutes.
+- New: Connections has a Permissions column for each user: roles, Account Payable Manager, invoice and proposal limits, when the profile was last read, and the actions currently refused to that user.
+- New: Settings has a **Reload issue list** button. After you load a new list into ServiceChannel, press it and the next work order uses the new list instead of waiting up to a day.
+- New: linked work orders show their link. The Dashboard week table, the stage lists and `agent plan` name the parent (and the part number of an incident) on a child, and the children on an incident.
+
 ## v0.27.2 - 2026-12-09
 - Restart the agent after updating. Nothing pauses; plans already saved run as before. Do not go back to an older version afterwards without restoring a backup: the saved refusals use a new shape.
 - New: the agent keeps each user's ServiceChannel permissions (roles, Account Payable Manager, limits) from the profile it already reads, and after a refusal it reads the profile again. A user an action was refused to stays last in line for a week only while its permissions are unchanged, so a role fixed in ServiceChannel takes effect within an hour instead of a week. A profile that cannot be read never stops a step.

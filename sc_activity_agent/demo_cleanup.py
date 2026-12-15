@@ -338,7 +338,7 @@ def session(store, rt, engine=None, clock=time.time, api=None):
 
     own_pause = None
     if j.get("fast") and engine is not None and store.get("paused_at") is None:
-        engine.pause()
+        engine.pause("demo cleanup")
         own_pause = store.get("paused_at")
         _set(store, own_pause=own_pause)
     network = False

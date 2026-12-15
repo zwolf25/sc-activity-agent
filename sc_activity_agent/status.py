@@ -42,6 +42,18 @@ def by_stage(db):
     return counts
 
 
+def link_text(ctx):
+    """B-125: how a WO is linked to others, from its saved ctx ('' when it is not): a child names its parent and part number, a parent its children."""
+    if ctx.get("parent"):
+        return f"part {ctx['part']} of {ctx['parts']} of the incident on WO {ctx['parent']}" if ctx.get("part") else f"follow-up to WO {ctx['parent']}"
+    kids = [k["wo"] for k in ctx.get("children", []) if k.get("wo")]
+    if kids:
+        return f"incident with {len(kids)} linked WOs: {', '.join(map(str, kids))}"
+    if (ctx.get("found") or {}).get("child"):
+        return f"follow-up WO {ctx['found']['child']}"
+    return ""
+
+
 def in_stage(db, name):
     """B-64: the active WOs in one stage, each with its next pending step (kind and due time, None when nothing is pending), soonest first."""
     out = []
