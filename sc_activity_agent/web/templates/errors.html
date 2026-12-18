@@ -9,4 +9,4 @@
 {% if create_errors %}<div class="card tbl"><h3>Work order creation errors (last 3 days)</h3><table data-page="20"><thead><tr><th>Time</th><th>Location</th><th>Error</th></tr></thead><tbody>
 {% for e in create_errors %}<tr><td class="mono">{{ e.when }}</td><td>{{ e.location }}</td><td>{{ e.error }}{% if e.hint %}<br><small>{{ e.hint }}</small>{% endif %}</td></tr>{% endfor %}</tbody></table>
 <small><a href="/audit?failed=1">See failed calls in the audit log.</a> A failed create is skipped, never retried, because SC leaves a VOID shell WO behind.</small>
-<form method="post" action="/errors/clear-create"><button class="btn">Clear</button></form></div>{% endif %}{% endblock %}
+<form method="post" action="/errors/clear-create"><button class="sm">Clear</button></form></div>{% endif %}{% endblock %}

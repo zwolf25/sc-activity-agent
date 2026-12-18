@@ -12,8 +12,8 @@
 <div class="row"><span></span><button class="primary">Save</button></div></form>
 <form method="post" action="/caps" class="card"><h3>Daily limits</h3>
 <div class="sl"><div>Pause at<small>The agent pauses when either is reached today, and sends an alert. 0 turns a limit off. At the Behavior sliders, {{ locs }} location{{ '' if locs == 1 else 's' }} make about {{ expected|round(1) }} work orders on an activity day.</small></div>
-<div class="hours"><label>Work orders <input type="number" min="0" name="wo_per_day" value="{{ caps.wo_per_day }}" style="width:6em"></label>
-<label>API calls <input type="number" min="0" name="calls_per_day" value="{{ caps.calls_per_day }}" style="width:6em"></label></div><span></span></div>
+<div class="hours"><label>Work orders <input type="number" min="0" name="wo_per_day" value="{{ caps.wo_per_day }}" class="w6"></label>
+<label>API calls <input type="number" min="0" name="calls_per_day" value="{{ caps.calls_per_day }}" class="w6"></label></div><span></span></div>
 <div class="row"><small>Today so far: {{ used.wo_per_day }} work orders, {{ used.calls_per_day }} API calls.</small><button>Save limits</button></div></form>
 {% if smoke_ui %}<form method="post" action="/smoke" class="card"><h3>SB2 smoke run</h3>
 <div class="sl set"><div>Run a full work order every {{ smoke.days }} days<small>Creates one work order at the first enabled location and runs every step now (photos, checklists and a rework on), then sends the result as a Telegram alert. It blocks the agent for a few minutes while it runs. Test instances only.</small></div>
@@ -55,5 +55,5 @@
 <p class="muted">Limits: the same alert is not repeated within 6 hours, and at most 10 are sent per hour. Alerts only go out while the agent is running. {% if alert_error %}Last send problem: {{ alert_error }}{% endif %}</p>
 {% if token_set %}<form method="post" action="/alerts/remove"><button>Remove Telegram alerts</button></form>{% endif %}</div>
 <div class="card"><h3>Danger zone</h3><p>Factory reset clears all data and settings so the agent starts setup from scratch, without a reinstall. A backup of the database is saved first.</p>
-<a href="/reset"><button type="button" class="kill">Factory reset...</button></a></div>
+<a class="btn kill" href="/reset">Factory reset...</a></div>
 {% endblock %}

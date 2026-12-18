@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SC Activity Agent</title><link rel="stylesheet" href="/static/app.css?v={{ version }}"></head>
+<title>{{ nav_label ~ " · " if nav_label }}SC Activity Agent</title><link rel="stylesheet" href="/static/app.css?v={{ version }}"></head>
 <body><div class="wrap">
 <div class="top">
   <span class="brand">SC Activity Agent</span>
   <span class="env {{ 'sb2' if env == 'sb2' else '' }}">{{ 'SB2' if env == 'sb2' else 'PRODUCTION' }}</span>
   <div class="ctrl">
-    {% if env == 'sb2' and twin_port %}<a href="http://127.0.0.1:{{ twin_port }}/dashboard"><button type="button">Open Production</button></a>{% endif %}
+    {% if env == 'sb2' and twin_port %}<a class="btn" href="http://127.0.0.1:{{ twin_port }}/dashboard">Open Production</a>{% endif %}
     <span class="pill {{ 'warn' if paused else 'good' }}">{{ 'Paused' if paused else 'Running' }}</span>
     <form method="post" action="{{ '/resume' if paused else '/pause' }}"><button class="{{ 'primary' if paused else '' }}">{{ 'Resume' if paused else 'Pause' }}</button></form>
   </div>
@@ -18,8 +18,8 @@
 {% for sid, st in (asset_seed or {}).items() if here in ('dashboard', 'locations') %}<div class="banner warn row"><span>{% if st.state == 'running' %}Seeding assets at {{ sid }}. This takes a few minutes.{% elif st.state == 'cancelling' %}Cancelling seeding at {{ sid }}. Assets already created stay in ServiceChannel.{% else %}Seeding {{ sid }} stopped: {{ st.error }}{% endif %}</span>{% if st.state == 'error' %}<form method="post" action="/assets/seed/{{ sid }}"><button>Retry</button></form>{% elif st.state == 'running' %}<form method="post" action="/assets/cancel/{{ sid }}"><button>Cancel</button></form>{% endif %}</div>{% endfor %}
 {% if update and here != 'updating' %}<div class="banner warn row">{% if update_busy %}<span>Updating to {{ update.tag }}. This takes a minute.</span><a href="/updating">See progress</a>{% else %}<span>Update {{ update.tag }} is available. The agent pauses, installs it and restarts.</span><form method="post" action="/update"><button class="primary">Update now</button></form>{% endif %}</div>{% endif %}
 <div class="layout"><nav>
-  {% for key, label in nav %}<a href="/{{ key }}" class="{{ 'on' if here == key }}">{{ label }}{% if key == 'errors' and failed %}<span class="badge">{{ failed }}</span>{% endif %}</a>{% endfor %}
-  <small class="mono" style="color:var(--muted);padding:8px 12px">v{{ version }}</small>
+  {% for key, label in nav %}<a href="/{{ key }}" class="{{ 'on' if here == key }}"{% if here == key %} aria-current="page"{% endif %}>{{ label }}{% if key == 'errors' and failed %}<span class="badge">{{ failed }}</span>{% endif %}</a>{% endfor %}
+  <small class="mono muted" style="padding:8px 12px">v{{ version }}</small>
 </nav><main><div class="page on">{% block body %}{% endblock %}</div></main></div>
 </div><script src="/static/ui.js?v={{ version }}"></script>
 </body></html>

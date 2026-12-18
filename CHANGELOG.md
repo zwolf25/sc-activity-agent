@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.31.0 - 2026-12-18
+- Restart the agent after updating. Nothing pauses; plans already saved run as before.
+- Changed: interface clean-up from the first UI audit. Muted help text is now actually muted; buttons that open another page are real links; every page has its own browser tab title; number and time boxes look like the other inputs; text sizes are down from nine to six; the active menu item is marked for screen readers. No behavior changes.
+- New: every work order number on the Dashboard week table, the stage lists, Clean-up and Audit has an SC link that opens that WO in the ServiceChannel Subscriber view (Prod or SB2, by the agent's environment).
+
 ## v0.30.0 - 2026-12-15
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.
 - New: repeat issues and recalls. Two Behavior sliders, Repeat issues % (default 2) and Recalls % (default 1). A repeat creates a new WO with the same location, trade, equipment and problem as a finished WO of ours 30 to 90 days old; a recall does the same for one 30 days old or less and sends `RecallWorkOrder` with the earlier WO. When the earlier WO had an asset, the new one gets it too, even when WOs created with an asset is 0. An issue repeats at most 3 times. ServiceChannel accepts the recall link but we have not seen it shown, so check a recall in the ServiceChannel screen before relying on it.

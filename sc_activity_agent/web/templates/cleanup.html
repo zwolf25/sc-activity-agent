@@ -3,7 +3,7 @@
 <div class="card"><h3>Clean up old work orders</h3>
 <p>Finds open work orders at your enabled locations that the agent did not create and that have had no activity for a while, then cancels them. Nothing is cancelled until you preview, tick the box and press Cancel all.</p>
 <form method="post" action="/cleanup/preview" class="inl">
-<label>No activity for <input type="number" name="days" min="1" max="3650" value="{{ cfg.days }}" style="width:5em"> days</label>
+<label>No activity for <input type="number" name="days" min="1" max="3650" value="{{ cfg.days }}" class="w5"> days</label>
 <label>Never touch WOs with label <input type="text" name="protect" value="{{ cfg.protect }}"></label>
 <button>Preview</button></form>
 <hr style="border:0;border-top:1px solid var(--line);width:100%">
@@ -22,8 +22,8 @@
 {% if runstate %}<p>{% if runstate.running %}Running: {{ runstate.cancelled + runstate.skipped + runstate.errors|length }} of {{ runstate.total }} done.{% else %}Last run: {{ runstate.cancelled }} cancelled, {{ runstate.skipped }} skipped (changed since the preview), {{ runstate.errors|length }} error(s).{% endif %}</p>
 {% for e in runstate.errors[:5] %}<div class="note">{{ e }}</div>{% endfor %}{% endif %}</div>
 {% if env == 'prod' %}<div class="card"><h3>Demo cleanup</h3><p>A one-time job for a demo environment full of old records: it clears old work orders, proposals and invoices the agent did not create, at all of your Subscriber's locations. It starts with a preview that changes nothing.</p>
-<a href="/demo-cleanup"><button type="button">Demo cleanup...</button></a></div>{% endif %}
+<a class="btn" href="/demo-cleanup">Demo cleanup...</a></div>{% endif %}
 <h3>Work orders the agent created</h3>
 <div class="card tbl"><table data-page="10"><thead><tr><th>WO</th><th>Created</th><th>Location</th><th>Trade</th><th>State</th><th></th></tr></thead><tbody>
-{% for r in rows %}<tr><td class="mono">{{ r.sc_id }}</td><td class="mono">{{ r.when }}</td><td>{{ r.location }}</td><td>{{ r.trade }}</td><td>{{ r.state }}</td><td>{% if r.state != 'cancelled' %}<form method="post" action="/cleanup/{{ r.id }}/cancel"><button class="sm">Cancel WO</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">No work orders created yet.</td></tr>{% endfor %}
+{% for r in rows %}<tr><td class="mono">{{ r.sc_id }} <a href="{{ wo_url(r.sc_id) }}" target="_blank" rel="noopener" title="Open in ServiceChannel">SC</a></td><td class="mono">{{ r.when }}</td><td>{{ r.location }}</td><td>{{ r.trade }}</td><td>{{ r.state }}</td><td>{% if r.state != 'cancelled' %}<form method="post" action="/cleanup/{{ r.id }}/cancel"><button class="sm">Cancel WO</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">No work orders created yet.</td></tr>{% endfor %}
 </tbody></table></div>{% endblock %}

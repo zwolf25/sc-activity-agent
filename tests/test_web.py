@@ -57,6 +57,15 @@ def test_dashboard_audit_errors_render_and_pause_toggles(tmp_path):
     assert s.get("paused_at") is None
 
 
+def test_audit_links_wo_to_servicechannel_view_by_env(tmp_path):   # B-04
+    s, c = client(tmp_path)
+    s.log(sc_wo=373148313, action="get_wo", method="GET", path="/workorders/373148313", http=200, ms=5)
+    assert "https://sb2.servicechannel.com/sc/wo/workorders/list?id=373148313" in c.get("/audit").text
+    s.put("env", "prod")
+    c = TestClient(create_app(s))
+    assert "https://www.servicechannel.com/sc/wo/workorders/list?id=373148313" in c.get("/audit").text
+
+
 def test_new_pages_render_and_save(tmp_path):
     s, c = client(tmp_path)
     for p in ("/behavior", "/locations", "/connections", "/cleanup", "/settings"):

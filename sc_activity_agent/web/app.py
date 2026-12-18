@@ -60,6 +60,8 @@ def create_app(store, engine=None, rt=None):
         threading.Thread(target=go, daemon=True).start()
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     tpl = Jinja2Templates(directory=HERE / "templates")
+    host = "www" if store.get("env") == "prod" else "sb2"   # B-04: the Subscriber WO view lives on www (Prod) or sb2 (SB2)
+    tpl.env.globals["wo_url"] = lambda sc_id: f"https://{host}.servicechannel.com/sc/wo/workorders/list?id={sc_id}"
     class _Db:   # request threads differ; resolve the calling thread's connection on every use
         def __getattr__(self, name):
             return getattr(store.db, name)
@@ -80,7 +82,7 @@ def create_app(store, engine=None, rt=None):
 
     def page(request, name, **ctx):
         failed = db.execute("SELECT COUNT(*) FROM steps WHERE state='failed'").fetchone()[0]
-        base = dict(request=request, nav=NAV, here=name, env=store.get("env"), version=__version__, failed=failed,
+        base = dict(request=request, nav=NAV, nav_label=dict(NAV).get(name), here=name, env=store.get("env"), version=__version__, failed=failed,
                     port=store.get("port"), twin_port=store.get("twin_port"), setup=setup_checks(), **banners())
         return tpl.TemplateResponse(request, f"{name}.html", {**base, **ctx})
 

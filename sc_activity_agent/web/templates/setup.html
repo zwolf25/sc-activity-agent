@@ -2,8 +2,8 @@
 <div class="card"><h2>Set up this instance</h2>
 <p>Finish these steps, then the agent starts creating activity. You can come back to any step.</p>
 <table><tbody>{% for label, ok, href, help, req in setup %}<tr><td>{{ label }}{% if not ok and help %}<br><small>{{ help }}</small>{% endif %}</td><td><span class="pill {{ 'good' if ok else 'warn' }}">{{ 'Done' if ok else 'To do' if req else 'Not confirmed yet' }}</span></td><td><a href="{{ href }}">Open</a></td></tr>{% endfor %}</tbody></table>
-<div class="row">{% set nxt = setup|selectattr(4)|rejectattr(1)|list %}{% if nxt %}<a href="{{ nxt[0][2] }}"><button class="primary" type="button">Next: {{ nxt[0][0] }}</button></a>{% else %}<a href="/dashboard"><button class="primary" type="button">All set. Open Dashboard</button></a>{% endif %}
-<a href="/dashboard"><button type="button">Skip to Dashboard</button></a></div></div>
+<div class="row">{% set nxt = setup|selectattr(4)|rejectattr(1)|list %}{% if nxt %}<a class="btn primary" href="{{ nxt[0][2] }}">Next: {{ nxt[0][0] }}</a>{% else %}<a class="btn primary" href="/dashboard">All set. Open Dashboard</a>{% endif %}
+<a class="btn" href="/dashboard">Skip to Dashboard</a></div></div>
 <div class="card"><h2>Check setup</h2>
 <p>Tests every sign-in, the dashboards and the Rank 1 trades at your locations, and shows the fix for each problem. It only reads from ServiceChannel.</p>
 <form method="post" action="/setup/check"><button class="primary" {{ 'disabled' if check.running }}>{{ 'Checking...' if check.running else 'Run check' }}</button>{% if check.running %} <a href="/setup">Refresh</a>{% endif %}</form>

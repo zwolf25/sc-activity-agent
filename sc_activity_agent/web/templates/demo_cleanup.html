@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block body %}
 {% set what = {'proposal: reject': 'Proposals: reject', 'invoice: reject': 'Invoices: reject', 'wo: cancel': 'Work orders: cancel', 'wo: confirm': 'Work orders: confirm completion', 'wo: refrigerant_confirm': 'Work orders: answer the refrigerant question, then confirm'} %}
-<style>.dc p,.dc ul,.dc h4{margin:0}.dc input[type=number],.dc input[type=time],.dc input:not([type]){font:inherit;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 9px}.dc a{color:var(--accent)}.dc summary{cursor:pointer}.dc form.grp{display:flex;flex-direction:column;gap:12px;align-items:flex-start}.dc form.grp .row{justify-content:flex-start}</style>
+<style>.dc p,.dc ul,.dc h4{margin:0}.dc input:not([type]){font:inherit;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 9px}.dc a{color:var(--accent)}.dc summary{cursor:pointer}.dc form.grp{display:flex;flex-direction:column;gap:12px;align-items:flex-start}.dc form.grp .row{justify-content:flex-start}</style>
 <div class="dc" style="display:flex;flex-direction:column;gap:14px">
 <div class="banner warn"><b>Changes in ServiceChannel cannot be undone.</b> There is no delete: records stay in search and history.</div>
 {% if msg %}<div class="note">{{ msg }}</div>{% endif %}
@@ -27,7 +27,7 @@
 <details {{ 'open' if not c.total or (expired and not j.started_at) }}><summary><b>{{ 'Start over with a new preview' if c.total else '1. Preview (reads only, changes nothing)' }}</b></summary>
 <p>{% if subscriber_id %}Subscriber <b>{{ subscriber_id }}</b>, from <a href="/connections">Connections</a>.{% else %}No Subscriber ID is saved. <a href="/connections">Add it on Connections</a> first.{% endif %}</p>
 <form method="post" action="/demo-cleanup/preview" class="inl">
-<label>Older than <input type="number" name="months" min="1" max="60" value="{{ j.months or 4 }}" style="width:5em" required> months</label>
+<label>Older than <input type="number" name="months" min="1" max="60" value="{{ j.months or 4 }}" class="w5" required> months</label>
 <label>Never touch label <input type="text" name="protect" value="{{ protect }}"></label>
 <button {{ 'disabled' if live or not subscriber_id }}>{{ 'New preview' if c.total else 'Preview' }}</button></form>
 {% if c.total %}<p class="muted">A new preview replaces the current list and its results. Download the CSV first if you want to keep them.</p>{% endif %}</details>
@@ -40,7 +40,7 @@
 <label class="chk"><input type="radio" name="mode" value="nightly" {{ 'checked' if j.mode != 'now' }}> <span><b>Every night until done</b><br><span class="muted">Runs all seven nights inside the window, then stops by itself. A missed night continues the next night. Records that age in later are never added.</span></span></label>
 <div class="hours"><label>From <input type="time" name="start" value="{{ start }}" required></label><label>to <input type="time" name="end" value="{{ end }}" required></label></div>
 <label class="chk"><input type="radio" name="mode" value="now" {{ 'checked' if j.mode == 'now' }}> <span><b>Run now</b><br><span class="muted">Starts right away and stops after the record limit. Press Resume to continue.</span></span></label>
-<label>Record limit (per night, or per Run now) <input type="number" name="limit" min="0" value="{{ j.limit if j.limit else '' }}" placeholder="blank" style="width:7em"></label>
+<label>Record limit (per night, or per Run now) <input type="number" name="limit" min="0" value="{{ j.limit if j.limit else '' }}" placeholder="blank" class="w7"></label>
 <p class="muted">Blank means no limit for the nightly job, and {{ run_limit }} for Run now.</p>
 <label class="chk"><input type="checkbox" name="fast" value="1" {{ 'checked' if j.fast }}> <span>Fast mode<br><span class="muted">Pauses the agent while the job works, then resumes it. 15 calls a minute instead of 10.</span></span></label>
 <label class="chk"><input type="checkbox" name="understood" value="1"> <span>I reviewed the preview. I understand these changes cannot be undone.</span></label>
