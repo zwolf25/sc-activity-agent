@@ -1,15 +1,15 @@
 {% extends "base.html" %}{% block body %}
 <div class="banner warn">This instance is <b>{{ 'SB2' if env == 'sb2' else 'Production' }}</b>. The environment was chosen when it was set up and cannot be changed here.</div>
-{% if msg %}<div class="note">{{ msg }}</div>{% endif %}
+{% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
 <div class="card"><h3>Subscriber ID</h3>
 <p>New WOs use the issue list of each Subscriber user's own dashboard, the one ServiceChannel applies when it creates a WO. It shows in the Dashboard column below. A user without a dashboard cannot be set to Create WOs. The Subscriber ID is used to find the user's issue list.</p>
-<form method="post" action="/dashboards/load" class="row" style="justify-content:flex-start;flex-wrap:wrap">
+<form method="post" action="/dashboards/load" class="row start wrapf">
 <label class="f">Subscriber ID<input type="text" name="subscriber_id" value="{{ subscriber_id }}" required></label><button class="primary">Save and check users</button></form></div>
 {% if env != 'sb2' %}<div class="card"><h3>Test instance (advanced)</h3>
 <p>A separate SB2 copy of this app, with its own data, logins and port. It does not change this instance. You need an SB2 integration app to use it.</p>
 <form method="post" action="/test-instance"><button>Open SB2 test instance</button></form></div>{% endif %}
-{% if idle %}<div class="note">No user can do: {{ idle|join(', ') }}. Tick them under Can do.</div>{% endif %}
-{% if techless %}<div class="note">No check-in tech for Provider: {{ techless|join(', ') }}.</div>{% endif %}
+{% if idle %}<div class="banner warn">No user can do: {{ idle|join(', ') }}. Tick them under Can do.</div>{% endif %}
+{% if techless %}<div class="banner warn">No check-in tech for Provider: {{ techless|join(', ') }}.</div>{% endif %}
 {% for c in conns %}<div class="card"><div class="row"><h3>{{ c.side }} · {{ c.name }}</h3>
 <form method="post" action="/connections/{{ c.id }}/delete"><button class="sm">Remove</button></form></div>
 <div class="mono">Client ID {{ c.client_id }}{% if c.provider_id %} · Provider {{ c.provider_id }}{% endif %}</div>
@@ -29,10 +29,10 @@
 <td><div class="acts"><form method="post" action="/users/{{ u.id }}/test"><button class="sm">Test</button></form>
 <form method="post" action="/users/{{ u.id }}/delete"><button class="sm">Remove</button></form></div></td></tr>
 {% endfor %}</tbody></table>
-<form method="post" action="/connections/{{ c.id }}/users" class="row" style="justify-content:flex-start;flex-wrap:wrap">
+<form method="post" action="/connections/{{ c.id }}/users" class="row start wrapf">
 <label class="f">Username<input type="text" name="username" required></label><label class="f">Password<input type="password" name="password" required></label>
 <label class="f">Label<input type="text" name="label"></label><button class="primary">Add user</button></form></div>{% endfor %}
-<div class="card"><h3>Add connection</h3><form method="post" action="/connections/add" class="row" style="justify-content:flex-start;flex-wrap:wrap">
+<div class="card"><h3>Add connection</h3><form method="post" action="/connections/add" class="row start wrapf">
 <label class="f">Side<select name="side"><option value="subscriber">Subscriber</option><option value="provider">Provider</option></select></label>
 <label class="f">Name<input type="text" name="name" required></label><label class="f">Client ID<input type="text" name="client_id" required></label>
 <label class="f">Client secret<input type="password" name="client_secret" required></label><label class="f">Provider ID (provider only)<input type="text" name="provider_id"></label>

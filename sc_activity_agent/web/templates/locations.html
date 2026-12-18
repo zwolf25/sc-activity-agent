@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block body %}
-{% if msg %}<div class="note">{{ msg }}</div>{% endif %}
+{% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
 <div class="card tbl"><h3>Locations</h3><table data-page="10"><thead><tr><th>Store</th><th>Name</th><th>DB id</th><th>Time zone</th><th>Enabled</th><th></th></tr></thead><tbody>
 {% for l in locs %}<tr><td>{{ l.store_id }}</td><td>{{ l.name }}</td><td class="mono">{{ l.db_id }}</td><td>{{ l.tz }}</td><td><span class="pill {{ 'good' if l.enabled else '' }}">{{ 'On' if l.enabled else 'Off' }}</span></td>
 <td class="row"><form method="post" action="/locations/{{ l.store_id }}/toggle"><button class="sm">Toggle</button></form><form method="post" action="/locations/{{ l.store_id }}/delete"><button class="sm">Remove</button></form></td></tr>{% else %}<tr><td colspan="6">No locations yet.</td></tr>{% endfor %}

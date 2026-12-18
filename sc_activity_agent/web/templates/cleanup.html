@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% block body %}
-<div class="banner warn">Cancel sets the WO to Completed / Canceled. The API cannot set VOID.</div>{% if msg %}<div class="note">{{ msg }}</div>{% endif %}
+<div class="banner warn">Cancel sets the WO to Completed / Canceled. The API cannot set VOID.</div>{% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
 <div class="card"><h3>Clean up old work orders</h3>
 <p>Finds open work orders at your enabled locations that the agent did not create and that have had no activity for a while, then cancels them. Nothing is cancelled until you preview, tick the box and press Cancel all.</p>
 <form method="post" action="/cleanup/preview" class="inl">
 <label>No activity for <input type="number" name="days" min="1" max="3650" value="{{ cfg.days }}" class="w5"> days</label>
 <label>Never touch WOs with label <input type="text" name="protect" value="{{ cfg.protect }}"></label>
 <button>Preview</button></form>
-<hr style="border:0;border-top:1px solid var(--line);width:100%">
+<hr class="sep">
 
 <form method="post" action="/cleanup/auto" class="inl"><label>Every weekday, no preview: <select name="sweep"><option value="off"{% if cfg.sweep == 'off' %} selected{% endif %}>do nothing</option><option value="cancel"{% if cfg.sweep == 'cancel' %} selected{% endif %}>cancel idle work orders</option>{% if env != 'prod' %}<option value="finish"{% if cfg.sweep == 'finish' %} selected{% endif %}>finish ours, cancel the rest</option>{% endif %}</select></label>
 <label class="chk"><input type="checkbox" name="confirm" value="1"> I understand this cancels WOs by itself, up to 100 a day</label>
@@ -20,7 +20,7 @@
 <form method="post" action="/cleanup/run"><label class="chk"><input type="checkbox" name="confirm" value="1"> I reviewed this list and want these work orders cancelled in ServiceChannel</label>
 <button class="sm">Cancel all</button></form>{% endif %}{% endif %}
 {% if runstate %}<p>{% if runstate.running %}Running: {{ runstate.cancelled + runstate.skipped + runstate.errors|length }} of {{ runstate.total }} done.{% else %}Last run: {{ runstate.cancelled }} cancelled, {{ runstate.skipped }} skipped (changed since the preview), {{ runstate.errors|length }} error(s).{% endif %}</p>
-{% for e in runstate.errors[:5] %}<div class="note">{{ e }}</div>{% endfor %}{% endif %}</div>
+{% for e in runstate.errors[:5] %}<div class="banner warn">{{ e }}</div>{% endfor %}{% endif %}</div>
 {% if env == 'prod' %}<div class="card"><h3>Demo cleanup</h3><p>A one-time job for a demo environment full of old records: it clears old work orders, proposals and invoices the agent did not create, at all of your Subscriber's locations. It starts with a preview that changes nothing.</p>
 <a class="btn" href="/demo-cleanup">Demo cleanup...</a></div>{% endif %}
 <h3>Work orders the agent created</h3>

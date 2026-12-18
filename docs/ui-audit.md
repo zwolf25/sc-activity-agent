@@ -35,3 +35,21 @@ Method: grep counts over `static/app.css` and all 15 templates, plus a browser c
 ### Moved to the backlog
 
 See B-136 to B-143 in `BACKLOG.md`.
+
+## Audit 2026-12-18 round 2 (agent 0.31.1)
+
+Method: grep counts over `static/app.css` and the templates, plus a browser check of Connections on a scratch SB2 instance. Picked the CSS and template-only items from the backlog; nothing here changes behavior.
+
+### Shipped in 0.31.1 (B-140, B-141, part of B-137)
+
+| Finding | Fix |
+|---|---|
+| `var(--bad,#b42318)` and `var(--good,#1a7f37)` carried fallback colors that disagree with the tokens. | Fallbacks removed; the tokens are the only source. |
+| `.note` and `.banner.warn` were two copies of the same warning box (8 uses of `.note`). | All use `banner warn`; `.note` rule deleted. |
+| Eight inline styles (`justify-content:flex-start`, an `<hr>`, the version label, the Demo cleanup column, the audit checkbox, the setup textarea width). | Classes `start`, `wrapf`, `nowrap`, `col`, `full`, `ver`, `sep`. One inline style stays on purpose: the progress bar width is data. |
+| Nav pages had no page title, only card labels. | One `h2` with the nav name at the top of each nav page. |
+
+### Still in the backlog
+
+B-136, B-137 (card headings), B-138, B-139, B-142, B-143.
+

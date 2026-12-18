@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+
+## v0.31.1 - 2026-12-18
+- Restart the agent after updating. Nothing pauses; plans already saved run as before.
+- Changed: interface clean-up from the second UI audit. Every main page now shows its name as a page title; warning boxes share one style; leftover inline styles and color fallbacks are gone. No behavior change.
 - Changed: the "SC" link next to each work order number is now a small blue arrow icon (same look as the ZacAI Dashboard), with the tooltip "Open in ServiceChannel".
 
 ## v0.31.0 - 2026-12-18

@@ -19,7 +19,7 @@
 {% if update and here != 'updating' %}<div class="banner warn row">{% if update_busy %}<span>Updating to {{ update.tag }}. This takes a minute.</span><a href="/updating">See progress</a>{% else %}<span>Update {{ update.tag }} is available. The agent pauses, installs it and restarts.</span><form method="post" action="/update"><button class="primary">Update now</button></form>{% endif %}</div>{% endif %}
 <div class="layout"><nav>
   {% for key, label in nav %}<a href="/{{ key }}" class="{{ 'on' if here == key }}"{% if here == key %} aria-current="page"{% endif %}>{{ label }}{% if key == 'errors' and failed %}<span class="badge">{{ failed }}</span>{% endif %}</a>{% endfor %}
-  <small class="mono muted" style="padding:8px 12px">v{{ version }}</small>
-</nav><main><div class="page on">{% block body %}{% endblock %}</div></main></div>
+  <small class="mono muted ver">v{{ version }}</small>
+</nav><main><div class="page on">{% if nav_label %}<h2>{{ nav_label }}</h2>{% endif %}{% block body %}{% endblock %}</div></main></div>
 </div><script src="/static/ui.js?v={{ version }}"></script>
 </body></html>
