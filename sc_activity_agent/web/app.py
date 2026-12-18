@@ -12,6 +12,7 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 
 from .. import assets, caps, smoke
 from .. import __version__, status, update
@@ -62,6 +63,10 @@ def create_app(store, engine=None, rt=None):
     tpl = Jinja2Templates(directory=HERE / "templates")
     host = "www" if store.get("env") == "prod" else "sb2"   # B-04: the Subscriber WO view lives on www (Prod) or sb2 (SB2)
     tpl.env.globals["wo_url"] = lambda sc_id: f"https://{host}.servicechannel.com/sc/wo/workorders/list?id={sc_id}"
+    ARROW = ('<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+             'stroke-linejoin="round" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>')
+    tpl.env.globals["wo_link"] = lambda sc_id: Markup(f'<a class="ext" href="{tpl.env.globals["wo_url"](sc_id)}" target="_blank" rel="noopener" '
+                                                       f'title="Open in ServiceChannel" aria-label="Open work order {escape(str(sc_id))} in ServiceChannel">{ARROW}</a>')
     class _Db:   # request threads differ; resolve the calling thread's connection on every use
         def __getattr__(self, name):
             return getattr(store.db, name)

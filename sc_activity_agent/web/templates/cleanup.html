@@ -25,5 +25,5 @@
 <a class="btn" href="/demo-cleanup">Demo cleanup...</a></div>{% endif %}
 <h3>Work orders the agent created</h3>
 <div class="card tbl"><table data-page="10"><thead><tr><th>WO</th><th>Created</th><th>Location</th><th>Trade</th><th>State</th><th></th></tr></thead><tbody>
-{% for r in rows %}<tr><td class="mono">{{ r.sc_id }} <a href="{{ wo_url(r.sc_id) }}" target="_blank" rel="noopener" title="Open in ServiceChannel">SC</a></td><td class="mono">{{ r.when }}</td><td>{{ r.location }}</td><td>{{ r.trade }}</td><td>{{ r.state }}</td><td>{% if r.state != 'cancelled' %}<form method="post" action="/cleanup/{{ r.id }}/cancel"><button class="sm">Cancel WO</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">No work orders created yet.</td></tr>{% endfor %}
+{% for r in rows %}<tr><td class="mono">{{ r.sc_id }} {{ wo_link(r.sc_id) }}</td><td class="mono">{{ r.when }}</td><td>{{ r.location }}</td><td>{{ r.trade }}</td><td>{{ r.state }}</td><td>{% if r.state != 'cancelled' %}<form method="post" action="/cleanup/{{ r.id }}/cancel"><button class="sm">Cancel WO</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">No work orders created yet.</td></tr>{% endfor %}
 </tbody></table></div>{% endblock %}

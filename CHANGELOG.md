@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: the "SC" link next to each work order number is now a small blue arrow icon (same look as the ZacAI Dashboard), with the tooltip "Open in ServiceChannel".
 
 ## v0.31.0 - 2026-12-18
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.

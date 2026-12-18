@@ -60,7 +60,7 @@ def test_dashboard_audit_errors_render_and_pause_toggles(tmp_path):
 def test_audit_links_wo_to_servicechannel_view_by_env(tmp_path):   # B-04
     s, c = client(tmp_path)
     s.log(sc_wo=373148313, action="get_wo", method="GET", path="/workorders/373148313", http=200, ms=5)
-    assert "https://sb2.servicechannel.com/sc/wo/workorders/list?id=373148313" in c.get("/audit").text
+    assert 'href="https://sb2.servicechannel.com/sc/wo/workorders/list?id=373148313"' in c.get("/audit").text and "<svg" in c.get("/audit").text
     s.put("env", "prod")
     c = TestClient(create_app(s))
     assert "https://www.servicechannel.com/sc/wo/workorders/list?id=373148313" in c.get("/audit").text
