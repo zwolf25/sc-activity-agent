@@ -6,7 +6,7 @@ on:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15   # a hung test used to hold a job for hours
+    timeout-minutes: 45   # a hung test used to hold a job for hours; 45 not 15 because the macOS runner queue can take over 15 min to start a job
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
