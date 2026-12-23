@@ -1,61 +1,15 @@
 {% extends "base.html" %}{% block body %}
 {% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
-<form method="post" class="card"><p class="muted">Changes take effect when you press Save.</p>
-<div class="sl set"><div>After a pause or sleep gap<small>What happens to steps that came due while the agent was away</small></div>
-<select name="resume_policy">
-{% for v, t in [('catch_up', 'Catch up over the next hour'), ('push', 'Shift forward by the gap'), ('skip_stale', 'Skip stale notes, then shift')] %}<option value="{{ v }}" {{ 'selected' if policy == v }}>{{ t }}</option>{% endfor %}</select></div>
-<div class="sl set"><div>Start at login<small>Does not wake a sleeping machine</small></div><input type="checkbox" name="login" value="on" {{ 'checked' if login }}></div>
-{% if awake_ui %}<div class="sl set"><div>Keep this Mac awake<small>Plans only run while the Mac is awake. Does not cover lid-close or battery sleep</small></div><input type="checkbox" name="awake_on" value="on" {{ 'checked' if awake_on }}></div>{% endif %}
-<div class="sl set"><div>Catch cancellations early<small>Once an hour the agent reads one active WO. If someone cancelled it in ServiceChannel, its plan ends now instead of when the next step comes due. Reads only, never writes</small></div><input type="checkbox" name="check_on" value="on" {{ 'checked' if check_on }}></div>
-<div class="sl set"><div>Plan work orders people create by hand<small>Once an hour the agent looks for WOs created in the last 7 days at your locations that are held by one of your providers, in a trade where your provider is Rank 1, and without the protect label. Each gets a short plan: accept if still open, a visit, review, invoice. It acts as the Provider and Subscriber on those WOs. On by default</small></div><input type="checkbox" name="pickup_on" value="on" {{ 'checked' if pickup_on }}></div>
-<div class="sl set"><div>Work planned-maintenance (PM) work orders<small>Once an hour the agent looks for open PM work orders at your locations that are held by one of your providers, in a trade where your provider is Rank 1, and without the protect label. Each gets a short plan: accept if still open, a visit, review, and an invoice only when the work order allows one. It acts as the Provider and Subscriber on those WOs. Off by default</small></div><input type="checkbox" name="pm_on" value="on" {{ 'checked' if pm_on }}></div>
-<div class="sl set"><div>Skip a create when the same issue is already open<small>Before each new work order the agent asks ServiceChannel whether an open WO with the same issue (area, equipment, problem, trade) exists at the location, and skips the create when one does. Linked follow-up WOs are never skipped. Each check shows in the Audit log (action duplicate_check). On by default</small></div><input type="checkbox" name="dup_on" value="on" {{ 'checked' if dup_on }}></div>
-<div class="sl set"><div>Answer checklists at check-out<small>When the provider checks out, the agent answers every checklist your Subscriber set up in ServiceChannel for that WO's trade and location: acknowledgements, choices, short notes, numbers and a before-and-after photo where a picture is asked for. It does nothing where no checklist exists. Off by default</small></div><input type="checkbox" name="checklist_on" value="on" {{ 'checked' if checklist_on }}></div>
+<form method="post" class="card"><h3>What the agent does</h3><p class="muted">Changes take effect when you press Save.</p>
+<input type="hidden" name="back" value="/settings">
+<div class="sl set"><div>Catch cancellations early<small>Once an hour the agent reads one active WO. If someone cancelled it in ServiceChannel, its plan ends now instead of when the next step comes due. Reads only, never writes</small></div><input type="hidden" name="check_on" value="off"><input type="checkbox" name="check_on" value="on" {{ 'checked' if check_on }}></div>
+<div class="sl set"><div>Plan work orders people create by hand<small>Once an hour the agent looks for WOs created in the last 7 days at your locations that are held by one of your providers, in a trade where your provider is Rank 1, and without the protect label. Each gets a short plan: accept if still open, a visit, review, invoice. It acts as the Provider and Subscriber on those WOs. On by default</small></div><input type="hidden" name="pickup_on" value="off"><input type="checkbox" name="pickup_on" value="on" {{ 'checked' if pickup_on }}></div>
+<div class="sl set"><div>Work planned-maintenance (PM) work orders<small>Once an hour the agent looks for open PM work orders at your locations that are held by one of your providers, in a trade where your provider is Rank 1, and without the protect label. Each gets a short plan: accept if still open, a visit, review, and an invoice only when the work order allows one. It acts as the Provider and Subscriber on those WOs. Off by default</small></div><input type="hidden" name="pm_on" value="off"><input type="checkbox" name="pm_on" value="on" {{ 'checked' if pm_on }}></div>
+<div class="sl set"><div>Answer checklists at check-out<small>When the provider checks out, the agent answers every checklist your Subscriber set up in ServiceChannel for that WO's trade and location: acknowledgements, choices, short notes, numbers and a before-and-after photo where a picture is asked for. It does nothing where no checklist exists. Off by default</small></div><input type="hidden" name="checklist_on" value="off"><input type="checkbox" name="checklist_on" value="on" {{ 'checked' if checklist_on }}></div>
 <div class="row"><span></span><button class="primary">Save</button></div></form>
 <form method="post" action="/caps" class="card"><h3>Daily limits</h3>
 <div class="sl"><div>Pause at<small>The agent pauses when either is reached today, and sends an alert. 0 turns a limit off. At the Behavior sliders, {{ locs }} location{{ '' if locs == 1 else 's' }} make about {{ expected|round(1) }} work orders on an activity day.</small></div>
 <div class="hours"><label>Work orders <input type="number" min="0" name="wo_per_day" value="{{ caps.wo_per_day }}" class="w6"></label>
 <label>API calls <input type="number" min="0" name="calls_per_day" value="{{ caps.calls_per_day }}" class="w6"></label></div><span></span></div>
 <div class="row"><small>Today so far: {{ used.wo_per_day }} work orders, {{ used.calls_per_day }} API calls.</small><button>Save limits</button></div></form>
-{% if smoke_ui %}<form method="post" action="/smoke" class="card"><h3>SB2 smoke run</h3>
-<div class="sl set"><div>Run a full work order every {{ smoke.days }} days<small>Creates one work order at the first enabled location and runs every step now (photos, checklists and a rework on), then sends the result as a Telegram alert. It blocks the agent for a few minutes while it runs. Test instances only.</small></div>
-<input type="hidden" name="on" value="off"><input type="checkbox" name="on" value="on" {{ 'checked' if smoke.on }}></div>
-<div class="row"><small>{% if smoke_last %}Last run: {{ 'passed' if smoke_last.ok else 'FAILED' }}. {{ smoke_last.text }}{% else %}No run yet.{% endif %}{% if smoke.run_now %} A run starts on the next pass.{% endif %}</small><span><button name="now" value="1">Run now</button> <button class="primary">Save</button></span></div></form>{% endif %}
-<div class="card"><h3>Updates and support</h3>
-<p>Version {{ version }}. The agent checks for a new release every hour and shows a banner. Updating pauses the agent, saves a backup, installs the release and restarts. If the new version does not start, the old version and your database are put back.</p>
-<div class="row start"><form method="post" action="/check-update"><button>Check for updates</button></form>
-<button type="button" id="diag">Copy diagnostics</button></div>
-<script>document.getElementById('diag').onclick=async e=>{const b=e.target;try{const t=await (await fetch('/diagnostics')).text();await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(x){window.open('/diagnostics')}}</script></div>
-<div class="card"><h3>Issue list</h3>
-<p>The issue list this agent is built and tested against, in ServiceChannel's upload format. Load it on your Subscriber's dashboard to run the same setup, or if you lost your copy.</p>
-<p><a href="/issue-list.xlsx">Download SCActivityAgentIssueList.xlsx</a></p>
-<p>The agent re-reads your dashboard's list once a day. After you load a new list into ServiceChannel, reload it now:</p>
-<form method="post" action="/issue-list/reload"><button>Reload issue list</button></form></div>
-
-<div class="card"><h3>Backups</h3>
-<p>A copy of the database (settings, connections, plans) is saved before every update and every clean-up run. The last 10 are kept in the <code>backups</code> folder of this instance's data folder.</p>
-<form method="post" action="/backup"><button>Back up now</button></form>
-{% if backups %}<table data-page="10"><thead><tr><th>File</th><th>Size</th><th>Saved</th><th></th></tr></thead><tbody>{% for n, kb, when in backups %}<tr><td>{{ n }}</td><td>{{ kb }} KB</td><td>{{ when }}</td><td><a href="/restore/{{ n }}">Restore...</a></td></tr>{% endfor %}</tbody></table>
-<p>Restore works while the agent runs: it pauses, finishes its current step, saves the current database, then loads the backup. Use backups from this instance only. To move to another machine, copy the whole data folder.</p>{% endif %}</div>
-<div class="card"><h3>Telegram alerts (optional)</h3>
-<p>Get a Telegram message when something needs you, and fix it from your phone. Off until you finish the steps below. Messages name the WO, the location, the step and the error, so that text goes to Telegram. This {{ 'Production' if env == 'prod' else 'SB2' }} instance has its own bot and its own settings; {{ other_env }} needs a separate bot, set up on its own Settings page if you want it.</p>
-<ol class="steps">
-<li {{ 'class=ok' if token_set }}>In Telegram, message <b>@BotFather</b>, send <code>/newbot</code>, choose a name, and copy the token it gives you. {% if token_set %}<div class="done">Done: bot @{{ al.bot }}</div>{% endif %}
-<form method="post" action="/alerts/token" class="row start"><input type="password" name="token" placeholder="Paste the bot token" autocomplete="off" required><button>{{ 'Replace token' if token_set else 'Check token' }}</button></form></li>
-<li {{ 'class=ok' if al.chat_id }}>Open your new bot in Telegram and press <b>Start</b> (a bot cannot message you until you do). Then click Find my chat. {% if al.chat_id %}<div class="done">Done: chat with {{ al.chat_name }}</div>{% endif %}
-<form method="post" action="/alerts/find-chat"><button {{ 'disabled' if not token_set }}>Find my chat</button></form></li>
-<li>Send a test message and check that it arrives. <form method="post" action="/alerts/test"><button {{ 'disabled' if not al.chat_id }}>Send test message</button></form></li>
-<li>Choose what to be told about, then save.
-<form method="post" action="/alerts/save" class="tg">
-<div class="grp"><h4>A. Turn alerts on or off</h4>
-<label class="chk"><input type="checkbox" name="enabled" {{ 'checked' if al.enabled }} {{ 'disabled' if not al.chat_id }}> <span><b>Send Telegram alerts</b><br><span class="muted">Master switch. Off means nothing is sent, whatever is ticked below.{% if not al.chat_id %} Finish steps 1 and 2 first.{% endif %}</span></span></label></div>
-<div class="grp"><h4>B. Which alerts to send</h4>
-{% for k, label in events.items() %}<label class="chk"><input type="checkbox" name="ev_{{ k }}" {{ 'checked' if al.events.get(k, True) }}> <span>{{ label }}</span></label>{% endfor %}</div>
-<div class="grp"><h4>C. Action buttons (optional)</h4>
-<label class="chk"><input type="checkbox" name="buttons" {{ 'checked' if al.buttons }}> <span>Add buttons under each alert: Retry, Skip step, Pause agent, Cancel WO<br><span class="muted">Only this chat can use them. Cancel WO asks for a yes first. Needs one bot per instance.</span></span></label></div>
-<button class="primary">Save</button></form></li></ol>
-<p class="muted">Limits: the same alert is not repeated within 6 hours, and at most 10 are sent per hour. Alerts only go out while the agent is running. {% if alert_error %}Last send problem: {{ alert_error }}{% endif %}</p>
-{% if token_set %}<form method="post" action="/alerts/remove"><button>Remove Telegram alerts</button></form>{% endif %}</div>
-<div class="card"><h3>Danger zone</h3><p>Factory reset clears all data and settings so the agent starts setup from scratch, without a reinstall. A backup of the database is saved first.</p>
-<a class="btn kill" href="/reset">Factory reset...</a></div>
 {% endblock %}

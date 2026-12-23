@@ -29,9 +29,10 @@ HERE = Path(__file__).parent
 NAV = [("dashboard", "Dashboard"), ("behavior", "Behavior"), ("locations", "Locations"), ("connections", "Connections"),
        ("errors", "Errors"), ("settings", "Settings")]
 # B-148: Audit log and Cleanup are tabs inside Settings; the URLs stay /audit and /cleanup. Errors keeps its own nav item for the failed-count badge.
-SETTINGS_TABS = [("settings", "General"), ("audit", "Audit log"), ("cleanup", "Cleanup")]
-SETTINGS_PAGES = {"settings", "audit", "cleanup", "demo_cleanup", "reset", "restore"}
-TITLES = {**dict(NAV), "audit": "Audit log", "cleanup": "Cleanup"}
+SETTINGS_TABS = [("settings", "Work", "/settings"), ("settings_system", "System", "/settings/system"), ("settings_alerts", "Alerts", "/settings/alerts"),
+                 ("audit", "Audit log", "/audit"), ("cleanup", "Cleanup", "/cleanup")]
+SETTINGS_PAGES = {"settings", "settings_system", "settings_alerts", "audit", "cleanup", "demo_cleanup", "reset", "restore"}
+TITLES = {**dict(NAV), "settings": "Work settings", "settings_system": "System settings", "settings_alerts": "Alert settings", "audit": "Audit log", "cleanup": "Cleanup"}
 STAMP = "%a %b %d, %H:%M"   # the one date-time format every page uses, in the instance's time zone
 
 
@@ -198,7 +199,7 @@ def create_app(store, engine=None, rt=None):
     def save_smoke(on: str = Form("off"), now: str = Form("")):
         if store.get("env") == "sb2":   # the run creates a real WO: never on Production
             store.put("smoke", {**smoke.settings(store), "on": on == "on" or bool(now), "run_now": bool(now)})
-        return RedirectResponse("/settings", 303)
+        return RedirectResponse("/settings/system", 303)
 
     def run_seed(sid):
         from ..cli import build_engine

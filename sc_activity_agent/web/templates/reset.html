@@ -17,5 +17,5 @@
 <form method="post" action="/reset" class="grp">
 <label class="chk"><input type="checkbox" name="understood" value="1"> <span>I understand this deletes all data and settings on this {{ env|upper }} instance and that work orders already in ServiceChannel are not deleted.</span></label>
 <label>Type <b>RESET</b> to confirm <input name="confirm" autocomplete="off" placeholder="RESET"></label>
-<div class="row"><button class="kill" {{ 'disabled' if busy }}>Erase everything and start over</button> <a class="btn" href="/settings">Cancel</a></div></form></div>
+<div class="row"><button class="kill" {{ 'disabled' if busy }}>Erase everything and start over</button> <a class="btn" href="/settings/system">Cancel</a></div></form></div>
 {% endblock %}

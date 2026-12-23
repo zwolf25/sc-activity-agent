@@ -68,7 +68,7 @@ def test_audit_links_wo_to_servicechannel_view_by_env(tmp_path):   # B-04
 
 def test_new_pages_render_and_save(tmp_path):
     s, c = client(tmp_path)
-    for p in ("/behavior", "/locations", "/connections", "/cleanup", "/settings"):
+    for p in ("/behavior", "/locations", "/connections", "/cleanup", "/settings", "/settings/system", "/settings/alerts"):
         assert c.get(p).status_code == 200
     c.post("/behavior", data={"wo_per_month": "60", "hours_start": "9"})
     assert s.get("behavior")["wo_per_month"] == 60 and s.get("hours_start") == 9
@@ -541,7 +541,7 @@ def test_old_list_shaped_dashboard_info_does_not_break_pages(tmp_path):
 
 def test_settings_offers_the_issue_list_download(tmp_path):
     _, c = client(tmp_path)
-    assert "/issue-list.xlsx" in c.get("/settings").text
+    assert "/issue-list.xlsx" in c.get("/settings/system").text
     r = c.get("/issue-list.xlsx")
     assert r.status_code == 200 and r.content[:2] == b"PK" and "attachment" in r.headers["content-disposition"]
 
@@ -616,10 +616,39 @@ def test_b148_audit_and_cleanup_are_tabs_inside_settings(tmp_path):
     nav = re.search(r"<nav>.*?</nav>", nav_src, re.S).group(0)
     assert 'href="/audit"' not in nav and 'href="/cleanup"' not in nav and 'href="/errors"' in nav   # Errors keeps its own item
     s.put("env", "prod")   # demo cleanup exists on Production only
-    for page in ("/settings", "/audit", "/cleanup", "/demo-cleanup"):
+    for page in ("/settings", "/settings/system", "/settings/alerts", "/audit", "/cleanup", "/demo-cleanup"):
         t = c.get(page).text
         assert 'aria-label="Settings sections"' in t and 'href="/audit"' in t and 'href="/cleanup"' in t, page
         assert re.search(r'<a href="/settings" class="on" aria-current="page">Settings</a>', re.search(r"<nav>.*?</nav>", t, re.S).group(0)), page
     assert '<a href="/audit" class="on" aria-current="page">Audit log</a>' in c.get("/audit").text
+    assert '<a href="/settings/system" class="on" aria-current="page">System</a>' in c.get("/settings/system").text
     assert '<a href="/cleanup" class="on" aria-current="page">Cleanup</a>' in c.get("/demo-cleanup").text   # a Cleanup subpage keeps the Cleanup tab
     assert 'aria-label="Settings sections"' not in c.get("/errors").text
+
+
+def test_b148_settings_pages_save_only_their_own_toggles(tmp_path):
+    s, c = client(tmp_path)
+    s.put("pm", {"on": True}); s.put("status_check", False); s.put("resume_policy", "push"); s.put("dup_check", False)
+    # the System page form sends only its own fields: Work toggles and the duplicate check stay as they were
+    r = c.post("/settings", data={"resume_policy": "skip_stale", "login": "off", "awake_on": "off", "back": "/settings/system"}, follow_redirects=False)
+    assert r.headers["location"] == "/settings/system" and s.get("resume_policy") == "skip_stale"
+    assert s.get("pm") == {"on": True} and s.get("status_check") is False and s.get("dup_check") is False
+    # the Work page form sends only its own fields: the resume policy stays
+    r = c.post("/settings", data={"check_on": "off", "pm_on": "off", "back": "/settings"}, follow_redirects=False)
+    assert s.get("pm") == {"on": False} and s.get("resume_policy") == "skip_stale"
+    # a ticked box posts its hidden "off" first and "on" last
+    c.post("/settings", content="pm_on=off&pm_on=on&back=%2Fsettings", headers={"content-type": "application/x-www-form-urlencoded"})
+    assert s.get("pm") == {"on": True}
+    assert c.post("/settings", data={"back": "https://evil.example"}, follow_redirects=False).headers["location"] == "/settings"   # only our own pages
+
+
+def test_b148_duplicate_check_toggle_lives_on_behavior(tmp_path):
+    s, c = client(tmp_path)
+    assert 'name="dup_on"' in c.get("/behavior").text and 'name="dup_on"' not in c.get("/settings").text
+    assert "checked" in c.get("/behavior").text.split('name="dup_on" value="on"')[1][:30]   # on by default
+    c.post("/behavior", data={"wo_per_month": "60", "dup_on": ["off"]})
+    assert s.get("dup_check") is False
+    c.post("/behavior", data={"wo_per_month": "60"})   # a form without the field leaves it alone
+    assert s.get("dup_check") is False
+    c.post("/behavior", content="wo_per_month=60&dup_on=off&dup_on=on", headers={"content-type": "application/x-www-form-urlencoded"})
+    assert s.get("dup_check") is True

@@ -65,13 +65,13 @@ def test_settings_card_and_run_now_only_on_sb2(sb2):
     from sc_activity_agent.web.app import create_app
     s, _ = sb2
     c = TestClient(create_app(s))
-    assert "<h3>SB2 smoke run</h3>" in c.get("/settings").text
+    assert "<h3>SB2 smoke run</h3>" in c.get("/settings/system").text
     c.post("/smoke", data={"on": "off", "now": "1"})
     assert s.get("smoke")["on"] and s.get("smoke")["run_now"]
     s.put("env", "prod")
     s.put("smoke", {"on": False})
     c.post("/smoke", data={"on": "on"})
-    assert not s.get("smoke")["on"] and "<h3>SB2 smoke run</h3>" not in c.get("/settings").text
+    assert not s.get("smoke")["on"] and "<h3>SB2 smoke run</h3>" not in c.get("/settings/system").text
 
 
 def test_run_refuses_a_production_instance(tmp_path):

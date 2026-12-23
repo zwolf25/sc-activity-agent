@@ -27,23 +27,35 @@ from .app import stamp
 
 
 def register(app, background, db, engine, page, rt, store):
-    @app.get("/settings")
-    def settings(request: Request, msg: str = ""):
+    def settings_ctx(request, name, msg):
         al = Alerts(store)
         cur = {**planner.DEFAULTS, **store.get("behavior", {})}
         n = store.db.execute("SELECT COUNT(*) FROM locations WHERE enabled=1").fetchone()[0]
         expected = cur["wo_per_month"] * n / (30 * len(cur["days"]) / 7)   # WOs on an activity day, all enabled locations
-        return page(request, "settings", caps=caps.limits(store), used=caps.used(store), expected=expected, locs=n,
+        return page(request, name, caps=caps.limits(store), used=caps.used(store), expected=expected, locs=n,
                     smoke_ui=store.get("env") == "sb2", smoke=smoke.settings(store), smoke_last=store.get("smoke_last"), login=autostart.enabled(store.dir, store.get("env")),
-                    awake_ui=awake.supported(), awake_on=store.get("keep_awake", True), check_on=store.get("status_check", True), pickup_on=pickup_mod.settings(store)["on"], pm_on=pm_mod.settings(store)["on"], dup_on=store.get("dup_check", True), checklist_on=store.get("checklists", {}).get("on", False),
+                    awake_ui=awake.supported(), awake_on=store.get("keep_awake", True), check_on=store.get("status_check", True), pickup_on=pickup_mod.settings(store)["on"], pm_on=pm_mod.settings(store)["on"],
+                    checklist_on=store.get("checklists", {}).get("on", False),
                     policy=store.get("resume_policy", "catch_up"), msg=msg, al=al.cfg, token_set=bool(store.get("alerts_token")),
                     backups=[(n, s // 1024, stamp(t, ZoneInfo(store.get("tz", "America/New_York")))) for n, s, t in update.backups(store)],
                     events=EVENTS, alert_error=store.get("alert_error"), other_env="SB2" if store.get("env") == "prod" else "Production")
 
+    @app.get("/settings")
+    def settings(request: Request, msg: str = ""):
+        return settings_ctx(request, "settings", msg)
+
+    @app.get("/settings/system")
+    def settings_system(request: Request, msg: str = ""):
+        return settings_ctx(request, "settings_system", msg)
+
+    @app.get("/settings/alerts")
+    def settings_alerts(request: Request, msg: str = ""):
+        return settings_ctx(request, "settings_alerts", msg)
+
     @app.post("/check-update")
     def check_update():
         found = update.check(store, force=True)
-        return RedirectResponse("/settings?msg=" + quote(f"Version {found['tag']} is available." if found else f"You are on the latest version ({__version__})."), 303)
+        return RedirectResponse("/settings/system?msg=" + quote(f"Version {found['tag']} is available." if found else f"You are on the latest version ({__version__})."), 303)
 
     @app.get("/diagnostics", response_class=PlainTextResponse)
     def diagnostics():
@@ -63,12 +75,12 @@ def register(app, background, db, engine, page, rt, store):
         files = list(store.dir.glob("issuelist-*.json"))
         for f in files:
             f.unlink()
-        return RedirectResponse("/settings?msg=" + quote(f"Cleared {len(files)} saved issue list(s). The next work order reads the list from ServiceChannel again."), 303)
+        return RedirectResponse("/settings/system?msg=" + quote(f"Cleared {len(files)} saved issue list(s). The next work order reads the list from ServiceChannel again."), 303)
 
     @app.post("/backup")
     def backup_now():
         update.backup(store)
-        return RedirectResponse("/settings?msg=Backed+up+the+database.", 303)
+        return RedirectResponse("/settings/system?msg=Backed+up+the+database.", 303)
 
     @app.get("/reset")
     def reset_page(request: Request):
@@ -95,7 +107,7 @@ def register(app, background, db, engine, page, rt, store):
     def restore_page(request: Request, name: str):
         known = {n: (s_, t) for n, s_, t in update.backups(store)}
         if name not in known:
-            return RedirectResponse("/settings?msg=" + quote("That backup no longer exists."), 303)
+            return RedirectResponse("/settings/system?msg=" + quote("That backup no longer exists."), 303)
         return page(request, "restore", file=name, when=stamp(known[name][1], ZoneInfo(store.get("tz", "America/New_York"))),
                     busy=reset_mod.busy(store))
 
@@ -114,8 +126,8 @@ def register(app, background, db, engine, page, rt, store):
         except reset_mod.Busy as e:
             return RedirectResponse(back + quote("Nothing was restored. " + str(e)), 303)
         except FileNotFoundError:
-            return RedirectResponse("/settings?msg=" + quote("That backup no longer exists."), 303)
-        return RedirectResponse("/settings?msg=" + quote(f"Restored {name}. The database it replaced is saved at {keep}. Check the Dashboard, then resume the agent if it is paused."), 303)
+            return RedirectResponse("/settings/system?msg=" + quote("That backup no longer exists."), 303)
+        return RedirectResponse("/settings/system?msg=" + quote(f"Restored {name}. The database it replaced is saved at {keep}. Check the Dashboard, then resume the agent if it is paused."), 303)
 
     @app.post("/setup/check")
     def setup_check():
@@ -133,27 +145,27 @@ def register(app, background, db, engine, page, rt, store):
         try:
             bot = al.call(token.strip(), "getMe")
         except AlertError as e:
-            return RedirectResponse(f"/settings?msg=Telegram did not accept that token: {e}", 303)
+            return RedirectResponse(f"/settings/alerts?msg=Telegram did not accept that token: {e}", 303)
         store.put("alerts_token", store.enc(token.strip()))
         al.save(bot=bot.get("username", ""), chat_id=None, chat_name="", enabled=False)
-        return RedirectResponse(f"/settings?msg=Bot @{bot.get('username')} found. Now open it in Telegram, press Start, then click Find my chat.", 303)
+        return RedirectResponse(f"/settings/alerts?msg=Bot @{bot.get('username')} found. Now open it in Telegram, press Start, then click Find my chat.", 303)
 
     @app.post("/alerts/find-chat")
     def alerts_find_chat():
         al = Alerts(store)
         if not al.token():
-            return RedirectResponse("/settings?msg=Paste the bot token first.", 303)
+            return RedirectResponse("/settings/alerts?msg=Paste the bot token first.", 303)
         try:
             ups = al.call(al.token(), "getUpdates", timeout=0, allowed_updates=["message"])
         except AlertError as e:
-            return RedirectResponse(f"/settings?msg={e}", 303)
+            return RedirectResponse(f"/settings/alerts?msg={e}", 303)
         msgs = [u["message"] for u in ups if u.get("message")]
         if not msgs:
-            return RedirectResponse("/settings?msg=No message found yet. Open your bot in Telegram, press Start, then click Find my chat again.", 303)
+            return RedirectResponse("/settings/alerts?msg=No message found yet. Open your bot in Telegram, press Start, then click Find my chat again.", 303)
         chat = msgs[-1]["chat"]
         name = " ".join(x for x in (chat.get("first_name"), chat.get("last_name")) if x) or chat.get("username") or str(chat["id"])
         al.save(chat_id=chat["id"], chat_name=name)
-        return RedirectResponse(f"/settings?msg=Found chat with {name}. Send a test message to confirm.", 303)
+        return RedirectResponse(f"/settings/alerts?msg=Found chat with {name}. Send a test message to confirm.", 303)
 
     @app.post("/alerts/test")
     def alerts_test():
@@ -161,36 +173,46 @@ def register(app, background, db, engine, page, rt, store):
         try:
             al.raw("Test message from SC Activity Agent. Alerts are working.", [[("Dismiss", "d")]])
             store.put("alert_error", None)
-            return RedirectResponse("/settings?msg=Test message sent. Check Telegram.", 303)
+            return RedirectResponse("/settings/alerts?msg=Test message sent. Check Telegram.", 303)
         except (AlertError, TypeError) as e:
-            return RedirectResponse(f"/settings?msg=Could not send: {e}", 303)
+            return RedirectResponse(f"/settings/alerts?msg=Could not send: {e}", 303)
 
     @app.post("/alerts/save")
     async def alerts_save(request: Request):
         f = await request.form()
         Alerts(store).save(enabled=f.get("enabled") == "on", buttons=f.get("buttons") == "on",
                            events={k: f.get(f"ev_{k}") == "on" for k in EVENTS})
-        return RedirectResponse("/settings?msg=Alert settings saved.", 303)
+        return RedirectResponse("/settings/alerts?msg=Alert settings saved.", 303)
 
     @app.post("/alerts/remove")
     def alerts_remove():
         store.db.execute("DELETE FROM settings WHERE key IN ('alerts','alerts_token','alerts_offset','alert_sent','alert_times')")
         store.db.commit()
-        return RedirectResponse("/settings?msg=Telegram alerts removed.", 303)
+        return RedirectResponse("/settings/alerts?msg=Telegram alerts removed.", 303)
 
     @app.post("/settings")
-    def save_settings(resume_policy: str = Form(...), login: str = Form("off"), awake_on: str = Form("off"), check_on: str = Form("off"), pickup_on: str = Form("off"), pm_on: str = Form("off"), dup_on: str = Form("off"), checklist_on: str = Form("off")):
-        store.put("resume_policy", resume_policy)
-        store.put("checklists", {"on": checklist_on == "on"})
-        store.put("pickup", {**pickup_mod.settings(store), "on": pickup_on == "on"})
-        store.put("pm", {**pm_mod.settings(store), "on": pm_on == "on"})
-        store.put("dup_check", dup_on == "on")
-        store.put("status_check", check_on == "on")
-        if awake.supported():
+    def save_settings(resume_policy: str | None = Form(None), login: str | None = Form(None), awake_on: str | None = Form(None), check_on: str | None = Form(None),
+                      pickup_on: str | None = Form(None), pm_on: str | None = Form(None), dup_on: str | None = Form(None), checklist_on: str | None = Form(None),
+                      back: str = Form("/settings")):
+        """B-148: the toggles live on two pages (Work, System), so a field the form did not send is left alone. A ticked box sends "on" after its hidden "off"."""
+        if resume_policy is not None:
+            store.put("resume_policy", resume_policy)
+        if checklist_on is not None:
+            store.put("checklists", {"on": checklist_on == "on"})
+        if pickup_on is not None:
+            store.put("pickup", {**pickup_mod.settings(store), "on": pickup_on == "on"})
+        if pm_on is not None:
+            store.put("pm", {**pm_mod.settings(store), "on": pm_on == "on"})
+        if dup_on is not None:
+            store.put("dup_check", dup_on == "on")
+        if check_on is not None:
+            store.put("status_check", check_on == "on")
+        if awake_on is not None and awake.supported():
             store.put("keep_awake", awake_on == "on")
-        env = store.get("env")
-        if login == "on" and not autostart.enabled(store.dir, env):
-            autostart.enable(store.dir, env)
-        elif login != "on" and autostart.enabled(store.dir, env):
-            autostart.disable(store.dir, env)
-        return RedirectResponse("/settings", 303)
+        if login is not None:
+            env = store.get("env")
+            if login == "on" and not autostart.enabled(store.dir, env):
+                autostart.enable(store.dir, env)
+            elif login != "on" and autostart.enabled(store.dir, env):
+                autostart.disable(store.dir, env)
+        return RedirectResponse(back if back in ("/settings", "/settings/system") else "/settings", 303)

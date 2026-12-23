@@ -54,7 +54,7 @@ def register(app, store, page):
     @app.get("/behavior")
     def behavior(request: Request):
         cur = {**planner.DEFAULTS, **store.get("behavior", {})}
-        return page(request, "behavior", sliders=SLIDERS, cur=cur)
+        return page(request, "behavior", sliders=SLIDERS, cur=cur, dup_on=store.get("dup_check", True))
 
     @app.post("/behavior")
     async def save_behavior(request: Request):
@@ -65,6 +65,8 @@ def register(app, store, page):
         days = sorted({int(d) for d in form.getlist("days") if d in list("0123456")}) or [0, 1, 2, 3, 4]   # at least one day, or nothing would ever run
         store.put("behavior", {**vals, "days": days})
         store.put("days", days)
+        if "dup_on" in form:   # B-148: the duplicate check sits in the creation flow, after Work orders per month
+            store.put("dup_check", form["dup_on"] == "on")
         for k in ("hours_start", "hours_end"):
             if k in vals:
                 store.put(k, int(vals[k]))

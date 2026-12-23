@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block body %}
+{% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
+<div class="card"><h3>Telegram alerts (optional)</h3>
+<p>Get a Telegram message when something needs you, and fix it from your phone. Off until you finish the steps below. Messages name the WO, the location, the step and the error, so that text goes to Telegram. This {{ 'Production' if env == 'prod' else 'SB2' }} instance has its own bot and its own settings; {{ other_env }} needs a separate bot, set up on its own Settings page if you want it.</p>
+<ol class="steps">
+<li {{ 'class=ok' if token_set }}>In Telegram, message <b>@BotFather</b>, send <code>/newbot</code>, choose a name, and copy the token it gives you. {% if token_set %}<div class="done">Done: bot @{{ al.bot }}</div>{% endif %}
+<form method="post" action="/alerts/token" class="row start"><input type="password" name="token" placeholder="Paste the bot token" autocomplete="off" required><button>{{ 'Replace token' if token_set else 'Check token' }}</button></form></li>
+<li {{ 'class=ok' if al.chat_id }}>Open your new bot in Telegram and press <b>Start</b> (a bot cannot message you until you do). Then click Find my chat. {% if al.chat_id %}<div class="done">Done: chat with {{ al.chat_name }}</div>{% endif %}
+<form method="post" action="/alerts/find-chat"><button {{ 'disabled' if not token_set }}>Find my chat</button></form></li>
+<li>Send a test message and check that it arrives. <form method="post" action="/alerts/test"><button {{ 'disabled' if not al.chat_id }}>Send test message</button></form></li>
+<li>Choose what to be told about, then save.
+<form method="post" action="/alerts/save" class="tg">
+<div class="grp"><h4>A. Turn alerts on or off</h4>
+<label class="chk"><input type="checkbox" name="enabled" {{ 'checked' if al.enabled }} {{ 'disabled' if not al.chat_id }}> <span><b>Send Telegram alerts</b><br><span class="muted">Master switch. Off means nothing is sent, whatever is ticked below.{% if not al.chat_id %} Finish steps 1 and 2 first.{% endif %}</span></span></label></div>
+<div class="grp"><h4>B. Which alerts to send</h4>
+{% for k, label in events.items() %}<label class="chk"><input type="checkbox" name="ev_{{ k }}" {{ 'checked' if al.events.get(k, True) }}> <span>{{ label }}</span></label>{% endfor %}</div>
+<div class="grp"><h4>C. Action buttons (optional)</h4>
+<label class="chk"><input type="checkbox" name="buttons" {{ 'checked' if al.buttons }}> <span>Add buttons under each alert: Retry, Skip step, Pause agent, Cancel WO<br><span class="muted">Only this chat can use them. Cancel WO asks for a yes first. Needs one bot per instance.</span></span></label></div>
+<button class="primary">Save</button></form></li></ol>
+<p class="muted">Limits: the same alert is not repeated within 6 hours, and at most 10 are sent per hour. Alerts only go out while the agent is running. {% if alert_error %}Last send problem: {{ alert_error }}{% endif %}</p>
+{% if token_set %}<form method="post" action="/alerts/remove"><button>Remove Telegram alerts</button></form>{% endif %}</div>
+{% endblock %}

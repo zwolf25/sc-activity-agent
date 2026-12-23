@@ -32,17 +32,17 @@ It creates a launcher named SC Activity Agent (in `~/Applications` on macOS, the
 5. On Connections, tick **Can do** for each user. The first user on a connection starts with every action; later users start empty. Each action needs at least one user, and every Provider needs a user who can check in. Add several Provider users to look like a real crew: the agent picks randomly among the users who can do an action and belong to the WO's provider, and a check-out is done by the tech who checked in.
 6. Review the **Behavior** settings.
 
-**Checklists.** If your Subscriber has checklists set up in ServiceChannel for a trade and location, Settings > "Answer checklists at check-out" makes the provider answer them when it checks out, with a before-and-after photo where a picture is asked for. It is off by default, and it does nothing where no checklist exists. The agent cannot create checklists; set them up in ServiceChannel.
+**Checklists.** If your Subscriber has checklists set up in ServiceChannel for a trade and location, Settings > Work > "Answer checklists at check-out" makes the provider answer them when it checks out, with a before-and-after photo where a picture is asked for. It is off by default, and it does nothing where no checklist exists. The agent cannot create checklists; set them up in ServiceChannel.
 
 **Photos.** Two Behavior sliders, both 0 by default: "Before photo on new WOs %" and "After photo on closing note %". The photos come from a library that ships with the app, matched to the WO's trade, and a WO's before and after photos come from the same scene.
 
 **Star ratings and rework.** Two Behavior sliders, both 0 by default: "Star rating on review %" (the share of reviews that carry a star rating) and "Unsatisfactory work % of rated reviews" (of the rated ones, the share that get 1 or 2 stars with a comment, the rest get 3 to 5; the WO goes back to In Progress, the provider returns for another visit, and the Subscriber reviews again). At most one rework round per WO.
 
-**PM work orders.** A Settings toggle, off by default: "Work planned-maintenance (PM) work orders". Once an hour the agent looks for open PM work orders at your locations that are held by one of your providers (in a trade where your provider is Rank 1, without the protect label) and plans them like any other: accept, check-in, check-out, review, and an invoice only if the work order allows one. Subscribers cannot create PM work orders through the API, so it only picks up existing ones.
+**PM work orders.** A toggle under Settings > Work, off by default: "Work planned-maintenance (PM) work orders". Once an hour the agent looks for open PM work orders at your locations that are held by one of your providers (in a trade where your provider is Rank 1, without the protect label) and plans them like any other: accept, check-in, check-out, review, and an invoice only if the work order allows one. Subscribers cannot create PM work orders through the API, so it only picks up existing ones.
 
-**Avoided work orders.** Settings has "Skip a create when the same issue is already open" (on by default): before each new work order the agent asks ServiceChannel for open duplicates and skips the create on a hit. The Behavior slider "Solved by troubleshooting %" (0 by default) records that share of new issues as solved by Guided Troubleshooting instead of creating a work order; check it in the Audit log (action `solved_issue`).
+**Avoided work orders.** Behavior has "Skip a create when the same issue is already open" (on by default, right under Work orders per month): before each new work order the agent asks ServiceChannel for open duplicates and skips the create on a hit. The Behavior slider "Solved by troubleshooting %" (0 by default) records that share of new issues as solved by Guided Troubleshooting instead of creating a work order; check it in the Audit log (action `solved_issue`).
 
-Work order creation only runs while the agent runs. If the machine sleeps, the agent notices the gap and moves the remaining steps forward. Settings chooses how. Start at login is on the Settings page and cannot wake a sleeping machine.
+Work order creation only runs while the agent runs. If the machine sleeps, the agent notices the gap and moves the remaining steps forward. Settings > System chooses how. Start at login is on the Settings page and cannot wake a sleeping machine.
 
 ## Production and test
 
@@ -51,22 +51,22 @@ Production and SB2 are two separate instances with their own data, keys and port
 
 ## Factory reset
 
-Settings > Danger zone > Factory reset clears all data and settings and starts setup again, without a reinstall. It saves a backup first, keeps the environment, port and secret key, and does not delete work orders already in ServiceChannel (run Clean-up first for that). You must type RESET to confirm. Settings > Backups > Restore brings a backup back while the agent runs.
+Settings > System > Danger zone > Factory reset clears all data and settings and starts setup again, without a reinstall. It saves a backup first, keeps the environment, port and secret key, and does not delete work orders already in ServiceChannel (run Clean-up first for that). You must type RESET to confirm. Settings > Backups > Restore brings a backup back while the agent runs.
 
 ## Telegram alerts (optional)
 
-Settings > Telegram alerts walks you through it, with a check at each step:
+Settings > Alerts walks you through it, with a check at each step:
 
 1. In Telegram, message @BotFather, send `/newbot`, and copy the token.
-2. Paste the token in Settings. The app shows the bot's name.
-3. Open the bot in Telegram, press **Start**, then click **Find my chat** in Settings.
+2. Paste the token on Settings > Alerts. The app shows the bot's name.
+3. Open the bot in Telegram, press **Start**, then click **Find my chat** there.
 4. Click **Send test message**, then tick the alerts you want and **Send alerts**.
 
 Alerts cover a step that failed after its retries, check-in blocked (error 804), a connection or login failure, and the agent coming back after being offline over an hour. A message names the WO, the location, the step and the error text, so that text goes to Telegram. Nothing else is sent. The token is stored encrypted. The same alert is not repeated within 6 hours, and at most 10 go out per hour.
 
 **Action buttons** (optional) add Retry, Skip step, Pause agent and Cancel WO to an alert. The agent reads taps by asking Telegram (outbound only; no open port). Only the chat saved in Settings can tap. Cancel WO asks for a yes first. Each tap is logged in the `changes` setting.
 
-Each instance has its own bot. Set up Production on its Settings page. To get SB2 alerts, set up a second bot on the SB2 instance's Settings page; messages start with [PROD] or [SB2]. Buttons need one bot per instance, because one bot's taps can be read by only one program.
+Each instance has its own bot. Set up Production on its Settings > Alerts page. To get SB2 alerts, set up a second bot on the SB2 instance's Settings > Alerts page; messages start with [PROD] or [SB2]. Buttons need one bot per instance, because one bot's taps can be read by only one program.
 
 ## Commands
 
@@ -96,7 +96,7 @@ Use `--data-dir` (or `SC_AGENT_DATA`) to choose where an instance keeps its data
 - Before each create the agent checks that the location's dashboard can resolve the issue, and redraws if not.
 - Pause blocks every write.
 - By default the agent adds one of its refrigerant assets to an HVAC or Refrigeration work order that has none, just before the final check-out, including work orders it picked up. To turn this off, set "Refrigerant asset on HVAC and Refrigeration WOs %" on the Behavior page to 0.
-- Daily limits (Settings page, default 40 work orders and 3000 API calls a day, 0 = off) pause the agent and send an alert when reached.
+- Daily limits (Settings > Work, default 40 work orders and 3000 API calls a day, 0 = off) pause the agent and send an alert when reached.
 - The API cannot set VOID. Cleanup cancels a work order as Completed / Canceled.
 - **Demo cleanup (Production only).** Settings > Cleanup tab > Demo cleanup. A one-time job for a demo environment full of old records, at all of your Subscriber's locations (Subscriber ID from Connections). Preview first: it only reads, can take about 45 minutes on a large backlog, and gives a CSV of every record. Then tick the box and start. "Every night until done" works inside your time window until the previewed list is finished; "Run now" stops after a record limit so you can resume. A preview must be started within 24 hours. **There is no undo.** Cancelling dates the work order's completion today and sets NTE to 0. For a first run, use Run now with a small limit and check ServiceChannel and your dashboards before the rest. Keep the Mac on power with the lid open. To protect a record, put the `do not touch` label on its work order in ServiceChannel before the preview.
 - **Seed assets.** `agent assets plan --location HQ-NYC` lists the assets the agent would create (HVAC, Electrical and Plumbing, only where your provider is Rank 1; `--trade` overrides). `agent assets seed --location HQ-NYC --yes` creates them at 5 a minute; `audit` compares counts with the target; `enrich --yes` fills empty fields on assets the agent created. Rerunning creates only what is missing. On Production, first add the location with `agent set assets.approved_locations '["HQ-NYC"]'`.

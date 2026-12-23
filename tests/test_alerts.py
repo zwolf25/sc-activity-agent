@@ -109,7 +109,7 @@ def test_setup_flow_in_the_console(tmp_path):
     settings_routes.Alerts = lambda store: Alerts(store, f)
     f.replies["getMe"] = {"username": "my_test_bot"}
     c.post("/alerts/token", data={"token": "123:abc"}, follow_redirects=False)
-    assert Alerts(s).token() == "123:abc" and "my_test_bot" in c.get("/settings").text
+    assert Alerts(s).token() == "123:abc" and "my_test_bot" in c.get("/settings/alerts").text
     assert "123:abc" not in s.db.execute("SELECT value FROM settings WHERE key='alerts_token'").fetchone()[0]   # stored encrypted
     f.replies["getUpdates"] = []
     assert "No message found" in c.post("/alerts/find-chat").text

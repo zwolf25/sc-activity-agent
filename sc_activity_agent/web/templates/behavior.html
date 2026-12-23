@@ -1,7 +1,10 @@
 {% extends "base.html" %}{% block body %}
 <form method="post" class="card"><p class="muted">Changes take effect when you press Save.</p>
 {% for k, label, hint, lo, hi, step in sliders if not k.startswith('hours_') %}<div class="sl"><div>{{ label }}<small>{{ hint }}</small></div>
-<input type="range" name="{{ k }}" min="{{ lo }}" max="{{ hi }}" step="{{ step }}" value="{{ cur[k] }}" oninput="this.nextElementSibling.value=this.value"><output>{{ cur[k] }}</output></div>{% endfor %}
+<input type="range" name="{{ k }}" min="{{ lo }}" max="{{ hi }}" step="{{ step }}" value="{{ cur[k] }}" oninput="this.nextElementSibling.value=this.value"><output>{{ cur[k] }}</output></div>
+{% if k == 'wo_per_month' %}<div class="sl"><div>Skip a create when the same issue is already open<small>Before each new work order the agent asks ServiceChannel whether an open WO with the same issue (area, equipment, problem, trade) exists at the location, and skips the create when one does. Linked follow-up WOs are never skipped. Each check shows in the Audit log (action duplicate_check). On by default</small></div>
+<div><input type="hidden" name="dup_on" value="off"><input type="checkbox" name="dup_on" value="on" {{ 'checked' if dup_on }} aria-label="Skip a create when the same issue is already open"></div><span></span></div>{% endif %}
+{% endfor %}
 {% macro hr(h) %}{{ h % 12 or 12 }}:00 {{ 'AM' if h % 24 < 12 else 'PM' }}{% endmacro %}
 <div class="sl"><div>Activity days<small>The days the agent creates and works on work orders</small></div>
 <div class="days">{% for d, name in [(0, 'Mon'), (1, 'Tue'), (2, 'Wed'), (3, 'Thu'), (4, 'Fri'), (5, 'Sat'), (6, 'Sun')] %}<label><input type="checkbox" name="days" value="{{ d }}" {{ 'checked' if d in cur.days }}> {{ name }}</label>{% endfor %}</div><span></span></div>
