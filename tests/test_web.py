@@ -607,3 +607,19 @@ def test_dashboard_week_lists_work_orders_still_to_be_created(tmp_path):
     page = c.get("/dashboard?f=1&hide_done=1&hide_skipped=1").text
     assert page.count("<td>create WO</td>") == 1 and "HQ-NYC" in page and ">OFF<" not in page
     assert "create WO" not in c.get("/dashboard?w=next").text
+
+
+def test_b148_audit_and_cleanup_are_tabs_inside_settings(tmp_path):
+    import re
+    s, c = client(tmp_path)
+    nav_src = c.get("/settings").text
+    nav = re.search(r"<nav>.*?</nav>", nav_src, re.S).group(0)
+    assert 'href="/audit"' not in nav and 'href="/cleanup"' not in nav and 'href="/errors"' in nav   # Errors keeps its own item
+    s.put("env", "prod")   # demo cleanup exists on Production only
+    for page in ("/settings", "/audit", "/cleanup", "/demo-cleanup"):
+        t = c.get(page).text
+        assert 'aria-label="Settings sections"' in t and 'href="/audit"' in t and 'href="/cleanup"' in t, page
+        assert re.search(r'<a href="/settings" class="on" aria-current="page">Settings</a>', re.search(r"<nav>.*?</nav>", t, re.S).group(0)), page
+    assert '<a href="/audit" class="on" aria-current="page">Audit log</a>' in c.get("/audit").text
+    assert '<a href="/cleanup" class="on" aria-current="page">Cleanup</a>' in c.get("/demo-cleanup").text   # a Cleanup subpage keeps the Cleanup tab
+    assert 'aria-label="Settings sections"' not in c.get("/errors").text

@@ -27,7 +27,11 @@ CAN_DO = {"subscriber": [("create_wo", "Create WOs"), ("subscriber_note", "Add n
 
 HERE = Path(__file__).parent
 NAV = [("dashboard", "Dashboard"), ("behavior", "Behavior"), ("locations", "Locations"), ("connections", "Connections"),
-       ("audit", "Audit log"), ("errors", "Errors"), ("cleanup", "Cleanup"), ("settings", "Settings")]
+       ("errors", "Errors"), ("settings", "Settings")]
+# B-148: Audit log and Cleanup are tabs inside Settings; the URLs stay /audit and /cleanup. Errors keeps its own nav item for the failed-count badge.
+SETTINGS_TABS = [("settings", "General"), ("audit", "Audit log"), ("cleanup", "Cleanup")]
+SETTINGS_PAGES = {"settings", "audit", "cleanup", "demo_cleanup", "reset", "restore"}
+TITLES = {**dict(NAV), "audit": "Audit log", "cleanup": "Cleanup"}
 STAMP = "%a %b %d, %H:%M"   # the one date-time format every page uses, in the instance's time zone
 
 
@@ -87,7 +91,8 @@ def create_app(store, engine=None, rt=None):
 
     def page(request, name, **ctx):
         failed = db.execute("SELECT COUNT(*) FROM steps WHERE state='failed'").fetchone()[0]
-        base = dict(request=request, nav=NAV, nav_label=dict(NAV).get(name), here=name, env=store.get("env"), version=__version__, failed=failed,
+        base = dict(request=request, nav=NAV, nav_label=TITLES.get(name), here=name, section="settings" if name in SETTINGS_PAGES else name,
+                    tabs=SETTINGS_TABS if name in SETTINGS_PAGES else None, tab_on=ctx.get("here", name), env=store.get("env"), version=__version__, failed=failed,
                     port=store.get("port"), twin_port=store.get("twin_port"), setup=setup_checks(), **banners())
         return tpl.TemplateResponse(request, f"{name}.html", {**base, **ctx})
 

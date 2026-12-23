@@ -44,6 +44,11 @@ nav{display:flex;flex-direction:column;gap:2px}
 nav a{padding:8px 12px;border-radius:6px;color:var(--fg);text-decoration:none;display:flex;justify-content:space-between;gap:8px}
 nav a:hover{background:var(--surface2)}
 nav a.on{background:var(--accent);color:var(--accent-fg)}
+/* B-148: tabs inside Settings */
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.subnav a{padding:5px 12px;border-radius:6px;border:1px solid var(--line);color:var(--fg);text-decoration:none}
+.subnav a:hover{background:var(--surface2)}
+.subnav a.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 nav .badge{font-family:var(--mono);font-size:11px;background:var(--bad);color:var(--accent-fg);border-radius:999px;padding:0 7px;align-self:center}
 main{min-width:0}
 .page{display:none;flex-direction:column;gap:14px}.page.on{display:flex}

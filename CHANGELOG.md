@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: Audit log and Cleanup now sit inside Settings as tabs (General, Audit log, Cleanup), so the left menu has six items instead of eight. Errors keeps its own menu item, so the red failed-count badge stays visible from every page. The page addresses (`/audit`, `/cleanup`) are unchanged, so bookmarks and links keep working. No behavior change.
 
 ## v0.32.0 - 2026-12-23
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.
