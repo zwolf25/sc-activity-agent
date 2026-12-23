@@ -86,7 +86,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mu
 .legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
 .banner{border-radius:6px;padding:8px 12px;font-size:13px}
 .banner.warn{background:var(--warn-bg);color:var(--warn)}
-@media(max-width:720px){.card{overflow-x:auto}.layout{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto}nav a{white-space:nowrap}.sl{grid-template-columns:1fr 60px}.sl>div:nth-child(2){grid-column:1/-1;order:3}.ctrl{margin-left:0}}
+@media(max-width:720px){.card{overflow-x:auto}input[type=range]{min-height:28px}.layout{grid-template-columns:1fr}nav{flex-direction:row;overflow-x:auto}nav a{white-space:nowrap}.sl{grid-template-columns:1fr 60px}.sl>div:nth-child(2){grid-column:1/-1;order:3}.ctrl{margin-left:0}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
 .hours select{width:auto;flex:none}
 form.tg{display:flex;flex-direction:column;gap:12px;margin-top:8px}

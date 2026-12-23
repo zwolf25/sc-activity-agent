@@ -56,6 +56,7 @@ Found by the browser and contrast pass, fixed in the same release:
 | Setup, Connections and Audit scrolled the whole page sideways at 390 px (tables have `min-width:560px` with no scroll container). | At 720 px and below, `.card` scrolls sideways inside itself. |
 | Settings showed a card label "Settings" under the page title "Settings". | Card label removed; the Save hint stays. |
 | White text on `--bad` in dark mode (Kill button, PROD tag, nav badge) measured 2.3:1. | Text uses `--accent-fg`, which is white in light mode and near-black in dark mode (6.7:1 dark, 6.5:1 light). |
+| 39 range sliders on Behavior were about 16 px tall, under the 24 px WCAG 2.2 minimum target size (B-147). | At 720 px and below, sliders are 28 px tall. Desktop is unchanged. |
 | Green pill in light mode measured 4.4:1. | `--good` darkened to `#17703f`. |
 
 Measured and fine: body, muted, accent, warn and bad pill text are all 4.6:1 or better in both themes.
@@ -66,7 +67,7 @@ B-136, B-137 (card headings), B-138, B-139, B-142, B-143.
 
 ## Audit 2026-12-23 round 3 (agent 0.32.0)
 
-Method: grep counts over `static/app.css` and the templates, then a browser look at every page in light mode at 1280 px, a phone-width check (390 px iframes, because Chrome would not resize below 500 px) of every page, and contrast ratios computed from the CSS tokens in both themes. Dark mode was measured, not looked at. Not done: B-142 (look at the pages in dark mode).
+Method: grep counts over `static/app.css` and the templates, then a browser look at every page in light mode at 1280 px, a phone-width check (390 px iframes, because Chrome would not resize below 500 px) of every page, and contrast ratios computed from the CSS tokens in both themes. Dark mode was measured, not looked at. Dark mode was looked at on Settings, Behavior, Audit and Setup (fine). Not done: B-142 (dark mode on Dashboard and the sub-pages). After the fixes below, scrollWidth at 390 px is 386 on Setup, Connections, Audit, Behavior, Settings, Locations, Cleanup and Errors.
 
 Counts: six font sizes (11, 12, 13, 14, 18, 26 px), one inline `style=` left (Demo cleanup), 27 distinct hex colors in the CSS (all tokens), no `<a><button>` nesting, one `h2` per page. Unchanged from round 2 apart from the items below.
 
@@ -80,5 +81,5 @@ Counts: six font sizes (11, 12, 13, 14, 18, 26 px), one inline `style=` left (De
 
 ### Still in the backlog
 
-B-139, B-142, B-143, B-146 (checkbox label styles by role).
+B-139, B-142, B-143 (accessibility pass: aria-labels, progressbar roles, skip link; deferred to a later release on purpose), B-146 (checkbox label styles by role). Also not done: link color on Setup uses the browser default, and the "Not confirmed yet" pill wraps (added to B-146).
 
