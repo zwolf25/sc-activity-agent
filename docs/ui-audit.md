@@ -49,13 +49,24 @@ Method: grep counts over `static/app.css` and the templates, plus a browser chec
 | Eight inline styles (`justify-content:flex-start`, an `<hr>`, the version label, the Demo cleanup column, the audit checkbox, the setup textarea width). | Classes `start`, `wrapf`, `nowrap`, `col`, `full`, `ver`, `sep`. One inline style stays on purpose: the progress bar width is data. |
 | Nav pages had no page title, only card labels. | One `h2` with the nav name at the top of each nav page. |
 
+Found by the browser and contrast pass, fixed in the same release:
+
+| Finding | Fix |
+|---|---|
+| Setup, Connections and Audit scrolled the whole page sideways at 390 px (tables have `min-width:560px` with no scroll container). | At 720 px and below, `.card` scrolls sideways inside itself. |
+| Settings showed a card label "Settings" under the page title "Settings". | Card label removed; the Save hint stays. |
+| White text on `--bad` in dark mode (Kill button, PROD tag, nav badge) measured 2.3:1. | Text uses `--accent-fg`, which is white in light mode and near-black in dark mode (6.7:1 dark, 6.5:1 light). |
+| Green pill in light mode measured 4.4:1. | `--good` darkened to `#17703f`. |
+
+Measured and fine: body, muted, accent, warn and bad pill text are all 4.6:1 or better in both themes.
+
 ### Still in the backlog
 
 B-136, B-137 (card headings), B-138, B-139, B-142, B-143.
 
 ## Audit 2026-12-23 round 3 (agent 0.32.0)
 
-Method: grep counts over `static/app.css` and the templates; the changed pages (Settings, Behavior, Setup, Dashboard, Audit) rendered on a scratch store and checked for errors. Not done: a look in the browser in light and dark mode and at phone width (B-142 still open), so the changes below are read from source and rendered HTML only.
+Method: grep counts over `static/app.css` and the templates, then a browser look at every page in light mode at 1280 px, a phone-width check (390 px iframes, because Chrome would not resize below 500 px) of every page, and contrast ratios computed from the CSS tokens in both themes. Dark mode was measured, not looked at. Not done: B-142 (look at the pages in dark mode).
 
 Counts: six font sizes (11, 12, 13, 14, 18, 26 px), one inline `style=` left (Demo cleanup), 27 distinct hex colors in the CSS (all tokens), no `<a><button>` nesting, one `h2` per page. Unchanged from round 2 apart from the items below.
 

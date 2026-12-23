@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block body %}
 {% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
-<form method="post" class="card"><h3>Settings</h3><p class="muted">Changes take effect when you press Save.</p>
+<form method="post" class="card"><p class="muted">Changes take effect when you press Save.</p>
 <div class="sl set"><div>After a pause or sleep gap<small>What happens to steps that came due while the agent was away</small></div>
 <select name="resume_policy">
 {% for v, t in [('catch_up', 'Catch up over the next hour'), ('push', 'Shift forward by the gap'), ('skip_stale', 'Skip stale notes, then shift')] %}<option value="{{ v }}" {{ 'selected' if policy == v }}>{{ t }}</option>{% endfor %}</select></div>
