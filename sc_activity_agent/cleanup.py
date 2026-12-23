@@ -81,9 +81,9 @@ def _eta(w, key):
         return 0
 
 
-def finish_plan(store, rt, w, now, accept=False):
+def finish_plan(store, rt, w, now, accept=False, pm=False):
     """Give a WO held by one of our providers a short plan: one visit, review, invoice, approve, pay. Times fit the activity window.
-    accept adds the Provider's accept first, for a WO that is still OPEN (B-51)."""
+    accept adds the Provider's accept first, for a WO that is still OPEN (B-51). pm marks a planned-maintenance WO (B-15): its invoice step skips when the WO allows none."""
     loc = store.db.execute("SELECT * FROM locations WHERE store_id=?", (w["_location"],)).fetchone()
     c, rng, tz = {**planner.DEFAULTS, **store.get("behavior", {})}, rt.rng, loc["tz"] or "America/New_York"
     t, steps = now, []
@@ -109,6 +109,8 @@ def finish_plan(store, rt, w, now, accept=False):
     issue = w.get("Problem") or w.get("ProblemDescription") or "reported issue"
     ctx = dict(trade=trade, issue=issue, location=loc["name"] or loc["store_id"], sched_day="", eta="", eta_end="", area="sales floor",
                equipment=w.get("AssetType") or "equipment", amount="", nte=w.get("Nte") or 500, category="REPAIR")
+    if pm:
+        ctx["pm"] = True
     if (w.get("Provider") or {}).get("Id"):
         ctx["provider_id"] = w["Provider"]["Id"]
     add_plan(store, loc["store_id"], trade, w["Id"], steps, ctx, now)

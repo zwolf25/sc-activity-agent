@@ -1265,13 +1265,13 @@ def test_resubmit_refused_with_1105_is_done_not_failed(tmp_path):
     assert s.db.execute("SELECT COUNT(*) FROM steps WHERE state='failed'").fetchone()[0] == 0
 
 
-def _plan_run(tmp_path, prov_cls):
+def _plan_run(tmp_path, prov_cls, ctx=None):
     s = setup(tmp_path)
     calls = []
     sub, prov = FakeApp("sub", calls), prov_cls("prov", calls)
     rt = Runtime(s, {1: sub, 2: prov}, random.Random(1))
     plan = planner.build_plan(random.Random(4), NOW, {"proposal_rate": 0, "invoice_approval": 0, "followup_found": 0})
-    add_plan(s, "HQ-NYC", "HVAC", 5001, plan, CTX, NOW)
+    add_plan(s, "HQ-NYC", "HVAC", 5001, plan, ctx or CTX, NOW)
     e = Engine(s, make_handlers(rt), clock=after_plan(s), per_tick=50)
     for _ in range(len(plan) + 3):
         e.tick()
@@ -1303,6 +1303,21 @@ def test_b106_a_person_closed_the_wo_as_no_charge_so_no_invoice_is_sent(tmp_path
     s, calls = _plan_run(tmp_path, NoCharge)
     assert s.db.execute("SELECT COUNT(*) FROM steps WHERE state='failed'").fetchone()[0] == 0
     assert not [c for c in calls if c[3] == "/invoices"]
+
+
+def test_b15_a_pm_wo_that_allows_no_invoice_ends_at_the_review(tmp_path):
+    class NoInvoice(FakeApp):
+        def call(self, user, method, path, params=None, body=None, **kw):
+            if method == "GET" and path.startswith("/workorders/"):
+                return {"Provider": {"Id": 2000078685}, "TradeId": 120881, "Status": {"Primary": "COMPLETED"}, "CanCreateInvoice": False}
+            return super().call(user, method, path, params, body, **kw)
+
+    s, calls = _plan_run(tmp_path, NoInvoice, ctx={**CTX, "pm": True})
+    assert s.db.execute("SELECT COUNT(*) FROM steps WHERE state='failed'").fetchone()[0] == 0
+    assert not [c for c in calls if c[3] == "/invoices"]
+    assert {r[0] for r in s.db.execute("SELECT state FROM steps WHERE kind IN ('invoice_decide','invoice_pay')")} == {"skipped"}
+    s2, calls2 = _plan_run(tmp_path / "b", NoInvoice)   # not PM: the flag is ignored and an invoice is sent as before
+    assert [c for c in calls2 if c[3] == "/invoices"]
 
 
 def test_b106_invoice_decide_and_pay_with_no_invoice_id_do_nothing(tmp_path):

@@ -17,6 +17,7 @@ class FakeApp:
     def __init__(self):
         self.calls = []
         self.users = []
+        self.dups = []
 
     def call(self, user, method, path, params=None, body=None, **kw):
         self.calls.append((method, path, body))
@@ -35,6 +36,10 @@ class FakeApp:
             return [{"Trade": "DOORS", "TradeId": 1}]
         if path.startswith("/GetPrimaryRankedProviderLocations"):
             return [10]
+        if path.endswith("/duplicates/open"):
+            return self.dups
+        if path == "/workorders/solvedissue":
+            return None
         if method == "POST":
             return {"id": 9001}
 
@@ -56,7 +61,7 @@ def test_creates_only_rank_one_trade_and_persists_plan(tmp_path):
     s, app, c = setup(tmp_path)
     out = c.tick()
     assert out == [("HQ", 9001)]
-    post = next(b for m, p, b in app.calls if m == "POST")
+    post = next(b for m, p, b in app.calls if m == "POST" and p == "/workorders")
     assert post["ContractInfo"]["TradeName"] == "DOORS" and post["IssueListHeaderId"] == 110058 and "Status" not in post
     assert s.db.execute("SELECT COUNT(*) FROM steps").fetchone()[0] > 5
 
@@ -88,7 +93,7 @@ def test_failed_create_is_not_retried_and_is_logged(tmp_path):
     first = c.tick()
     assert "no eligible trade" in first[0][1]
     assert s.get("create_errors")
-    assert not [1 for m, p, b in app.calls if m == "POST"]
+    assert not [1 for m, p, b in app.calls if m == "POST" and p == "/workorders"]
 
 
 def test_paused_and_weekend_create_nothing(tmp_path):
@@ -111,7 +116,7 @@ def test_unresolvable_issue_is_redrawn_not_posted(tmp_path):
     app.call = both_trades
     s.put("trade_mix", {"ELECTRICAL": 1000, "DOORS": 1})   # Panel is drawn first almost always, and it does not resolve
     assert c.tick() == [("HQ", 9001)]
-    posts = [b for m, p, b in app.calls if m == "POST"]
+    posts = [b for m, p, b in app.calls if m == "POST" and p == "/workorders"]
     assert len(posts) == 1 and posts[0]["IssueRequestInfo"]["AssetType"] == "Automatic Door"
 
 
@@ -162,7 +167,7 @@ def test_asset_id_is_sent_only_when_the_slider_is_on_and_the_location_has_a_matc
         s.db.commit()
         monkeypatch.setitem(assets.ISSUE_ASSET, "Automatic Door", "Automatic Door")
         c.tick()
-        post = next(b for m, p, b in app.calls if m == "POST")
+        post = next(b for m, p, b in app.calls if m == "POST" and p == "/workorders")
         assert post.get("AssetId") == want
 
 
@@ -247,3 +252,48 @@ def test_check_users_survives_another_connection_writing(tmp_path, monkeypatch):
         store.log(action="dashboard")
     monkeypatch.setattr(creator, "check_user", check)
     assert len(creator.check_users(s, 5, NOW)) == 2
+
+
+def test_duplicate_check_skips_an_ordinary_create_when_the_issue_is_open(tmp_path):
+    s, app, c = setup(tmp_path)
+    app.dups = [{"TrackingNumber": 555}]
+    assert c.tick() == [("HQ", "avoided, see the audit log")]
+    dup = next(b for m, p, b in app.calls if p.endswith("/duplicates/open"))
+    assert dup["PageIndex"] == 1 and dup["TradeId"] == 1 and dup["SetupId"] == 3151 and dup["ProblemCode"] == "Noisy"
+    assert not [1 for m, p, b in app.calls if p == "/workorders"]
+    assert "WO 555" in s.get("changes")[-1]["what"]
+
+
+def test_duplicate_check_off_or_failing_never_blocks_a_create(tmp_path):
+    s, app, c = setup(tmp_path)
+    app.dups = [{"TrackingNumber": 555}]
+    s.put("dup_check", False)
+    assert c.tick() == [("HQ", 9001)]
+    (tmp_path / "b").mkdir()
+    s2, app2, c2 = setup(tmp_path / "b")
+    app2.dups = "boom"   # not a list: treated as no duplicate
+    assert c2.tick() == [("HQ", 9001)]
+
+
+def test_solved_issue_replaces_the_create_and_falls_back_without_a_category_id(tmp_path):
+    s, app, c = setup(tmp_path)
+    s.put("behavior", {"wo_per_month": 2000, "solved_issue": 100})
+    assert c.tick() == [("HQ", "avoided, see the audit log")]
+    body = next(b for m, p, b in app.calls if p == "/workorders/solvedissue")
+    assert body["Type"] == "DecisionTree" and body["CategoryId"] == 9 and body["LocationId"] == 10 and body["Source"] == "Web"
+    assert not [1 for m, p, b in app.calls if p == "/workorders"]
+    (tmp_path / "b").mkdir()
+    s2, app2, c2 = setup(tmp_path / "b")
+    s2.put("behavior", {"wo_per_month": 2000, "solved_issue": 100})
+    prob = IL["ProblemTypes"][0]["Items"][0]["Problems"][0]
+    prob["CategoryId"] = None
+    try:
+        assert c2.tick() == [("HQ", 9001)]   # no CategoryId: the call would be a 400, so the WO is created
+    finally:
+        prob["CategoryId"] = 9
+
+
+def test_create_with_avoid_off_always_creates(tmp_path):
+    s, app, c = setup(tmp_path)
+    app.dups = [{"TrackingNumber": 555}]
+    assert c.create(s.db.execute("SELECT * FROM locations").fetchone(), avoid=False) == 9001

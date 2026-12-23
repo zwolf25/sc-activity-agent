@@ -53,3 +53,21 @@ Method: grep counts over `static/app.css` and the templates, plus a browser chec
 
 B-136, B-137 (card headings), B-138, B-139, B-142, B-143.
 
+## Audit 2026-12-23 round 3 (agent 0.32.0)
+
+Method: grep counts over `static/app.css` and the templates; the changed pages (Settings, Behavior, Setup, Dashboard, Audit) rendered on a scratch store and checked for errors. Not done: a look in the browser in light and dark mode and at phone width (B-142 still open), so the changes below are read from source and rendered HTML only.
+
+Counts: six font sizes (11, 12, 13, 14, 18, 26 px), one inline `style=` left (Demo cleanup), 27 distinct hex colors in the CSS (all tokens), no `<a><button>` nesting, one `h2` per page. Unchanged from round 2 apart from the items below.
+
+### Shipped in 0.32.0 (B-136, B-137, B-138)
+
+| Finding | Fix |
+|---|---|
+| `app.css` named IBM Plex Sans and Mono but nothing loaded them, so every page used the system font. | Names dropped; the system stack is on purpose (no 300 KB bundle). |
+| Setup had three `h2` card titles. | The first stays the page title; "Check setup" and "Check-in permission" are `h3`. Rule now: one `h2` per page, other card headings `h3`, `h4` only for groups inside a card (Settings alerts, release notes). |
+| Dashboard hide boxes apply on tick; Settings and Behavior wait for Save, with no hint either way. | Behavior and Settings say "Changes take effect when you press Save"; the Dashboard says "Applies as you tick". Auto-save was not chosen: it changes behavior. |
+
+### Still in the backlog
+
+B-139, B-142, B-143, B-146 (checkbox label styles by role).
+

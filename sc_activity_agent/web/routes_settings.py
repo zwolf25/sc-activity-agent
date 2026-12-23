@@ -4,6 +4,7 @@ from .. import autostart
 from .. import awake
 from .. import caps
 from .. import pickup as pickup_mod
+from .. import pm as pm_mod
 from .. import planner
 from .. import reset as reset_mod
 from .. import setupcheck
@@ -34,7 +35,7 @@ def register(app, background, db, engine, page, rt, store):
         expected = cur["wo_per_month"] * n / (30 * len(cur["days"]) / 7)   # WOs on an activity day, all enabled locations
         return page(request, "settings", caps=caps.limits(store), used=caps.used(store), expected=expected, locs=n,
                     smoke_ui=store.get("env") == "sb2", smoke=smoke.settings(store), smoke_last=store.get("smoke_last"), login=autostart.enabled(store.dir, store.get("env")),
-                    awake_ui=awake.supported(), awake_on=store.get("keep_awake", True), check_on=store.get("status_check", True), pickup_on=pickup_mod.settings(store)["on"], checklist_on=store.get("checklists", {}).get("on", False),
+                    awake_ui=awake.supported(), awake_on=store.get("keep_awake", True), check_on=store.get("status_check", True), pickup_on=pickup_mod.settings(store)["on"], pm_on=pm_mod.settings(store)["on"], dup_on=store.get("dup_check", True), checklist_on=store.get("checklists", {}).get("on", False),
                     policy=store.get("resume_policy", "catch_up"), msg=msg, al=al.cfg, token_set=bool(store.get("alerts_token")),
                     backups=[(n, s // 1024, stamp(t, ZoneInfo(store.get("tz", "America/New_York")))) for n, s, t in update.backups(store)],
                     events=EVENTS, alert_error=store.get("alert_error"), other_env="SB2" if store.get("env") == "prod" else "Production")
@@ -178,10 +179,12 @@ def register(app, background, db, engine, page, rt, store):
         return RedirectResponse("/settings?msg=Telegram alerts removed.", 303)
 
     @app.post("/settings")
-    def save_settings(resume_policy: str = Form(...), login: str = Form("off"), awake_on: str = Form("off"), check_on: str = Form("off"), pickup_on: str = Form("off"), checklist_on: str = Form("off")):
+    def save_settings(resume_policy: str = Form(...), login: str = Form("off"), awake_on: str = Form("off"), check_on: str = Form("off"), pickup_on: str = Form("off"), pm_on: str = Form("off"), dup_on: str = Form("off"), checklist_on: str = Form("off")):
         store.put("resume_policy", resume_policy)
         store.put("checklists", {"on": checklist_on == "on"})
         store.put("pickup", {**pickup_mod.settings(store), "on": pickup_on == "on"})
+        store.put("pm", {**pm_mod.settings(store), "on": pm_on == "on"})
+        store.put("dup_check", dup_on == "on")
         store.put("status_check", check_on == "on")
         if awake.supported():
             store.put("keep_awake", awake_on == "on")

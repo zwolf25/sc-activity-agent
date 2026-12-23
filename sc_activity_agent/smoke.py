@@ -34,7 +34,7 @@ def run(store, engine, rt, store_id=None, trade="DOOR", photos=True, checklists=
     pick = generator.pick
     generator.pick = lambda rng, pool, mix: next((i for i in pool if trade.upper() in i["trade"].upper()), None) or pick(rng, pool, mix)
     try:
-        sc_id = Creator(store, rt, random.Random()).create(loc)
+        sc_id = Creator(store, rt, random.Random()).create(loc, avoid=False)
         if not sc_id:
             return dict(ok=False, wo=None, steps=[], calls=[], error="No work order was created (see the audit log).")
         wo = store.db.execute("SELECT * FROM work_orders WHERE sc_id=?", (sc_id,)).fetchone()

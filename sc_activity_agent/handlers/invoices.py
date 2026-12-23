@@ -40,6 +40,8 @@ def build(rt, call, ctx_of):
         live = call(wo, step, "GET", f"/workorders/{wo['sc_id']}") or {}
         if (live.get("Status") or {}).get("Extended") == "NO CHARGE":
             return skip_invoicing(wo, step)   # B-106: a person already closed it as No Charge
+        if c.get("pm") and live.get("CanCreateInvoice") is False:
+            return skip_invoicing(wo, step)   # B-15: many PM WOs allow no invoice (seen on SB2); the plan ends at the review
         if live.get("Nte") is not None and float(live["Nte"]) <= 0:
             return no_charge(wo, step)   # the API refuses any invoice above an NTE of 0 (1104), so the WO closes as No Charge
         nte = float(c.get("nte") or 0)

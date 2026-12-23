@@ -174,3 +174,19 @@ def test_pickup_plans_only_recent_wos_of_ours_in_our_trades_and_can_be_turned_of
     assert kinds(1)[:2] == ["accept", "check_in"] and kinds(4)[0] == "check_in"
     assert not [c for c in app.calls if c[0] == "PUT"]   # planning writes nothing itself
     assert pickup.tick(s, rt, creator, clock=lambda: NOW + 60) == []   # once an hour
+
+
+def test_pm_pass_is_off_by_default_and_marks_the_plan(tmp_path):
+    from sc_activity_agent import pm
+    s, app, rt = setup(tmp_path, [wo(1, upd=NEW), wo(2, upd=NEW), wo(7, upd=NEW)])
+    s.db.execute("INSERT INTO connections VALUES(2,'provider','P','c','x',77)")
+    s.db.commit()
+    for w in app.listing:
+        w["Provider"] = {"Id": 99 if w["Id"] == 2 else 77}
+    creator = type("C", (), {"our_trades": lambda self, loc: {"HVAC"}})()
+    assert pm.tick(s, rt, creator, clock=lambda: NOW) == []   # off by default
+    s.put("pm", {"on": True})
+    out = pm.tick(s, rt, creator, clock=lambda: NOW)
+    assert sorted(i for i, _ in out) == [1]   # not 2 (foreign provider), 7 (the agent's own)
+    assert '"pm": true' in s.db.execute("SELECT ctx FROM work_orders WHERE sc_id=1").fetchone()[0]
+    assert pm.tick(s, rt, creator, clock=lambda: NOW + 60) == []   # once an hour

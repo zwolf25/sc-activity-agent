@@ -38,6 +38,10 @@ It creates a launcher named SC Activity Agent (in `~/Applications` on macOS, the
 
 **Star ratings and rework.** Two Behavior sliders, both 0 by default: "Star rating on review %" (the share of reviews that carry a star rating) and "Unsatisfactory work % of rated reviews" (of the rated ones, the share that get 1 or 2 stars with a comment, the rest get 3 to 5; the WO goes back to In Progress, the provider returns for another visit, and the Subscriber reviews again). At most one rework round per WO.
 
+**PM work orders.** A Settings toggle, off by default: "Work planned-maintenance (PM) work orders". Once an hour the agent looks for open PM work orders at your locations that are held by one of your providers (in a trade where your provider is Rank 1, without the protect label) and plans them like any other: accept, check-in, check-out, review, and an invoice only if the work order allows one. Subscribers cannot create PM work orders through the API, so it only picks up existing ones.
+
+**Avoided work orders.** Settings has "Skip a create when the same issue is already open" (on by default): before each new work order the agent asks ServiceChannel for open duplicates and skips the create on a hit. The Behavior slider "Solved by troubleshooting %" (0 by default) records that share of new issues as solved by Guided Troubleshooting instead of creating a work order; check it in the Audit log (action `solved_issue`).
+
 Work order creation only runs while the agent runs. If the machine sleeps, the agent notices the gap and moves the remaining steps forward. Settings chooses how. Start at login is on the Settings page and cannot wake a sleeping machine.
 
 ## Production and test

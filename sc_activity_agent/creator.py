@@ -208,7 +208,7 @@ class Creator:
             slots["due"].remove(due[0])   # drop first: a failed create is never retried blindly (it leaves a VOID shell)
             self.store.put("create_slots", slots)
             try:
-                out.append((loc["store_id"], self.create(loc)))
+                out.append((loc["store_id"], self.create(loc) or "avoided, see the audit log"))
                 self.store.put("create_streak", 0)
             except ScError as e:
                 self.failed(loc, e)
@@ -230,14 +230,47 @@ class Creator:
         self._pinned = self.rt.user_for(loc["store_id"], "create")
         return self
 
-    def create(self, loc):
+    def create(self, loc, avoid=True):
+        """Returns the new WO id, or None when B-29 avoided it. avoid=False skips both avoid checks (the smoke run needs a WO)."""
         self._pinned = self.rt.user_for(loc["store_id"], "create")
         try:
-            return self._create(loc)
+            return self._create(loc, avoid)
         finally:
             self._pinned = None
 
-    def _create(self, loc):
+    def _avoided(self, loc, why):
+        log = self.store.get("changes", [])[-49:]
+        log.append({"at": self.clock(), "what": f"create avoided at {loc['store_id']}: {why}"})
+        self.store.put("changes", log)
+
+    def _duplicate(self, loc, issue, dashboard):
+        """B-29: tracking number of an open WO with the same issue at this location, or None. A failed lookup never blocks a create."""
+        app, user = self._sub(loc)
+        try:
+            rows = app.call(user, "POST", "/subscribers/current/servicerequest/duplicates/open", action="duplicate_check", write=False, body={
+                "LocationId": loc["db_id"], "SetupId": dashboard, "AreaId": self.store.get("area_id", DEFAULT_AREA), "ProblemType": issue["problem_type"],
+                "EquipmentType": issue["item"], "ProblemCode": issue["problem"], "TradeId": issue["trade_id"], "DaysOfHistoryToDisplay": 30,
+                "PageIndex": 1, "PageSize": 10})   # PageIndex is 1-based; 0 is a 500 (api-notes B-29)
+        except ScError:
+            return None
+        return next((r.get("TrackingNumber") for r in rows if isinstance(r, dict)), None) if isinstance(rows, list) else None
+
+    def _solved(self, loc, issue):
+        """B-29: record the issue as solved by troubleshooting instead of creating a WO. False when it cannot (no CategoryId) or the call fails,
+        so the caller creates the WO as usual. The effect on ServiceChannel's counts is unverified: the API has no read-back."""
+        if not issue["category_id"]:
+            return False
+        app, user = self._sub(loc)
+        try:
+            app.call(user, "POST", "/workorders/solvedissue", action="solved_issue", write=True, body={
+                "LocationId": loc["db_id"], "Source": "Web", "Type": "DecisionTree", "Category": issue["category"], "CategoryId": issue["category_id"],
+                "Trade": issue["trade"], "TradeId": issue["trade_id"], "Priority": issue["priority"], "ProblemCode": issue["problem"],
+                "ProblemDescription": f"{issue['problem']} - {issue['item']}"})
+            return True
+        except ScError:
+            return False
+
+    def _create(self, loc, avoid=True):
         dashboard = self.dashboard(loc)
         ours = self.our_trades(loc)
         pool = generator.eligible(self._issues(loc, dashboard), ours)
@@ -264,6 +297,14 @@ class Creator:
             pool = [i for i in pool if (i["problem_type"], i["item"], i["problem"]) != (cand["problem_type"], cand["item"], cand["problem"])]
         if not issue:
             raise ScError(409, f"no issue resolves on the dashboard of {loc['store_id']}", "create")
+        if avoid:   # only an ordinary create: a B-27 child, incident, repeat or recall never reaches here, so a child is never matched to its parent
+            dup = self.store.get("dup_check", True) and self._duplicate(loc, issue, dashboard)
+            if dup:
+                self._avoided(loc, f"{issue['problem']} - {issue['item']} is already open on WO {dup}")
+                return None
+            if b["solved_issue"] and self.rng.random() * 100 < b["solved_issue"] and self._solved(loc, issue):
+                self._avoided(loc, f"{issue['problem']} - {issue['item']} solved by troubleshooting")
+                return None
         return self._make(loc, issue)
 
     def _prior(self, loc, ours, lo, hi, all_issues):

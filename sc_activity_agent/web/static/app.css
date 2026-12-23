@@ -5,7 +5,7 @@
   --accent:#1f5fd6; --accent-fg:#fff;
   --good:#1a7f4b; --good-bg:#e3f4ea; --warn:#a15c00; --warn-bg:#fdf0d8; --bad:#b3261e; --bad-bg:#fbe4e2;
   --prod:#b3261e; --sb2:#1f5fd6;
-  --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --sans:system-ui,sans-serif; --mono:ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#12161e; --surface:#1a202b; --surface2:#232b39; --line:#303a4c; --fg:#e6eaf2; --muted:#9aa5ba;
