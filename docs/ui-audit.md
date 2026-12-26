@@ -15,6 +15,26 @@ Check every page (Dashboard, Behavior, Locations, Connections, Audit log, Errors
 7. Accessibility: focus ring, `aria-current`, roles, color never the only signal, keyboard order.
 8. Dead or duplicated CSS and inline styles.
 
+## Audit 2026-12-25 round 4 (agent 0.33.0, backlog review)
+
+Method: grep counts only over `static/app.css` and the templates. No browser pass this round; B-142 (dark mode and phone width, page by page) is still the open "needs eyes" item.
+
+Counts: six font sizes (11, 12, 13, 14, 18, 26 px), one inline `style=` (Demo cleanup), no hex colors in templates, no `<a><button>` nesting, 6 `aria-label`, 2 `role=progressbar`, 0 table captions, no skip link, 2 `confirm()` dialogs (base, Errors).
+
+| Finding | Where it went |
+|---|---|
+| Behavior page rows wrap hints to four to six lines; `select` arrows touch the right edge (Zac, 12-23). | B-149, rank 1 |
+| Two template classes have no CSS rule: `dc` (Demo cleanup) and `grpform` (Locations). | B-146 |
+| No table captions and no skip link; remaining terse buttons lack `aria-label`. Progress bars now carry a role. | B-143 (captions and skip link picked for the next UI release) |
+| Leaving Behavior or Settings with unsaved edits drops them silently. | B-157 |
+| State is spread over banners, the nav badge and the Errors page. | B-152 |
+
+### Shipped in 0.33.1 (B-149, B-146, part of B-143)
+
+Looked at Behavior in dark mode at 1280 px before and after (page height 5349 px to 3439 px) and at the Settings Work tab; chevrons checked on the Activity hours selects. Light mode and phone width were not looked at again (B-142).
+
+Decisions: `tog`, `chk` and `.sl.set` stay three styles (inline filter, stacked confirm gate, settings row); merging would change font size and alignment for no user gain.
+
 ## Audit 2026-12-18 (agent 0.30.0, first audit)
 
 Method: grep counts over `static/app.css` and all 15 templates, plus a browser check of Dashboard and Settings in light mode on a fresh SB2 instance. Dark mode, phone width and the pages that need data (Errors, Cleanup, Connections with users) were read from source only, not looked at.

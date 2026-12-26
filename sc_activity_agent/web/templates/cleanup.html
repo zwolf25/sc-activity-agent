@@ -14,7 +14,7 @@
 <form method="post" action="/cleanup/now" class="inl"><label class="chk"><input type="checkbox" name="confirm" value="1"> Skip the list: select every idle work order and act now, using the daily choice</label>
 <button class="sm">Clean up now</button></form>
 {% if prev %}<p><b>{{ prev['items']|length }}</b> work order(s) found {{ prev.when }} ({{ prev.days }}+ days idle{% if prev.protected %}, {{ prev.protected }} skipped for label "{{ prev.protect }}"{% endif %}). Each one is re-checked just before it is cancelled.</p>
-{% if prev['items'] %}<div class="tbl"><table data-page="10"><thead><tr><th>WO</th><th>Location</th><th>Trade</th><th>Status</th><th>Last activity</th><th>Provider</th></tr></thead><tbody>
+{% if prev['items'] %}<div class="tbl"><table data-page="10"><caption class="sr">Cleanup preview</caption><thead><tr><th>WO</th><th>Location</th><th>Trade</th><th>Status</th><th>Last activity</th><th>Provider</th></tr></thead><tbody>
 {% for i in prev['items'] %}<tr><td class="mono">{{ i.id }}</td><td>{{ i.location }}</td><td>{{ i.trade }}</td><td>{{ i.status }}</td><td>{{ i.when }}</td><td>{{ i.provider }}</td></tr>{% endfor %}
 </tbody></table></div>
 <form method="post" action="/cleanup/run"><label class="chk"><input type="checkbox" name="confirm" value="1"> I reviewed this list and want these work orders cancelled in ServiceChannel</label>
@@ -24,6 +24,6 @@
 {% if env == 'prod' %}<div class="card"><h3>Demo cleanup</h3><p>A one-time job for a demo environment full of old records: it clears old work orders, proposals and invoices the agent did not create, at all of your Subscriber's locations. It starts with a preview that changes nothing.</p>
 <a class="btn" href="/demo-cleanup">Demo cleanup...</a></div>{% endif %}
 <h3>Work orders the agent created</h3>
-<div class="card tbl"><table data-page="10"><thead><tr><th>WO</th><th>Created</th><th>Location</th><th>Trade</th><th>State</th><th></th></tr></thead><tbody>
+<div class="card tbl"><table data-page="10"><caption class="sr">Idle work orders</caption><thead><tr><th>WO</th><th>Created</th><th>Location</th><th>Trade</th><th>State</th><th></th></tr></thead><tbody>
 {% for r in rows %}<tr><td class="mono">{{ r.sc_id }} {{ wo_link(r.sc_id) }}</td><td class="mono">{{ r.when }}</td><td>{{ r.location }}</td><td>{{ r.trade }}</td><td>{{ r.state }}</td><td>{% if r.state != 'cancelled' %}<form method="post" action="/cleanup/{{ r.id }}/cancel"><button class="sm">Cancel WO</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">No work orders created yet.</td></tr>{% endfor %}
 </tbody></table></div>{% endblock %}

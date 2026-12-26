@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block body %}
 {% set what = {'proposal: reject': 'Proposals: reject', 'invoice: reject': 'Invoices: reject', 'wo: cancel': 'Work orders: cancel', 'wo: confirm': 'Work orders: confirm completion', 'wo: refrigerant_confirm': 'Work orders: answer the refrigerant question, then confirm'} %}
 <style>.dc p,.dc ul,.dc h4{margin:0}.dc input:not([type]){font:inherit;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 9px}.dc a{color:var(--accent)}.dc summary{cursor:pointer}.dc form.grp{display:flex;flex-direction:column;gap:12px;align-items:flex-start}.dc form.grp .row{justify-content:flex-start}</style>
-<div class="dc col">
+<div class="col">
 <div class="banner warn"><b>Changes in ServiceChannel cannot be undone.</b> There is no delete: records stay in search and history.</div>
 {% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
 <div class="card"><h2>Demo cleanup</h2>
@@ -49,7 +49,7 @@
 {% if groups %}<div class="card"><h3>Preview from {{ previewed }}: {{ "{:,}".format(c.total) }} record(s) at up to {{ j.locations }} location(s)</h3>
 <p>Older than {{ j.months }} month(s), by creation date. Age and skip rules were applied at preview time. Each record is read again just before it is changed.</p>
 <p><a href="/demo-cleanup/items.csv">Download the full list (CSV)</a>. Keep a copy: it is the only record of each earlier status.</p>
-{% for title, rows in groups %}<details {{ 'open' if loop.first }}><summary>By {{ title|lower }}</summary><table data-page="10"><thead><tr><th>{{ title }}</th><th>Records</th></tr></thead><tbody>{% for k, n in rows %}<tr><td>{{ what.get(k, k) or '(none)' }}</td><td>{{ "{:,}".format(n) }}</td></tr>{% endfor %}</tbody></table></details>{% endfor %}
+{% for title, rows in groups %}<details {{ 'open' if loop.first }}><summary>By {{ title|lower }}</summary><table data-page="10"><caption class="sr">Demo cleanup by {{ title|lower }}</caption><thead><tr><th>{{ title }}</th><th>Records</th></tr></thead><tbody>{% for k, n in rows %}<tr><td>{{ what.get(k, k) or '(none)' }}</td><td>{{ "{:,}".format(n) }}</td></tr>{% endfor %}</tbody></table></details>{% endfor %}
 {% if j.skips %}<h4>Skipped by the preview</h4><ul>{% for k, n in j.skips.items() %}<li>{{ "{:,}".format(n) }}: {{ k }}</li>{% endfor %}</ul>{% endif %}
 {% if c.pending %}<p>Still to do: <b>{{ "{:,}".format(c.pending) }}</b> record(s), about {{ "{:,}".format(normal[0]) }} API calls. Normal speed: about {{ normal[1]|round(1) }} hours, {{ normal[2] }} night(s) of {{ start }} to {{ end }}. Fast mode: about {{ quick[1]|round(1) }} hours, {{ quick[2] }} night(s).</p>{% endif %}</div>{% endif %}
 

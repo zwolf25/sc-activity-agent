@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.33.1 - 2026-12-25
+- Restart the agent after updating. Nothing pauses; plans already saved run as before. Console look only; no behavior change.
+- Changed: the Behavior page is about a third shorter. Each slider row has a wide label and hint column and a fixed-width slider, so hints wrap to two or three lines instead of five or six.
+- Changed: dropdown arrows sit 10 px in from the edge of every dropdown, in one grey that reads in light and dark mode.
+- Changed: links in the console use the accent color, and status pills such as "Not confirmed yet" stay on one line.
+- New: a "Skip to content" link for keyboard users (press Tab on any page), and every table has a hidden caption for screen readers.
+
 ## v0.33.0 - 2026-12-23
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.
 - Changed: Settings is now five tabs: Work (what the agent does, daily limits), System (sleep and login options, issue list, backups, updates, Danger zone, and the SB2 smoke run on SB2), Alerts (Telegram), Audit log and Cleanup. The left menu has six items instead of eight. Errors keeps its own menu item, so the red failed-count badge stays visible from every page. "Skip a create when the same issue is already open" moved to Behavior, under Work orders per month. Page addresses `/audit` and `/cleanup` are unchanged, so bookmarks and links keep working; `/settings` is now the Work tab and the rest are under `/settings/system` and `/settings/alerts`. Settings saved before the change keep their values.
