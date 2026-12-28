@@ -119,3 +119,7 @@ Counts: six font sizes (11, 12, 13, 14, 18, 26 px), one inline `style=` left (De
 
 B-139, B-142, B-143 (accessibility pass: aria-labels, progressbar roles, skip link; deferred to a later release on purpose), B-146 (checkbox label styles by role). Also not done: link color on Setup uses the browser default, and the "Not confirmed yet" pill wraps (added to B-146).
 
+
+## Round 6 (0.34.1, 2026-12-27)
+
+No UI change except one line of copy: the note under the Dashboard week table now matches the next-week listing (0.34.0). Grep counts unchanged; no new page looked at.

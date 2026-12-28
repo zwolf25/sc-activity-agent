@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## v0.34.1 - 2026-12-27
 - Changed: a planned-maintenance (PM) work order with no service window text now uses its scheduled date as the end of the window. A PM work order due in the future starts at a random moment before that date; one already past due starts now. Production's active PM work orders have no window text, so this is the rule that applies to them.
 - Changed: the note under the Dashboard week table said later days are not listed yet. It now says creations are listed through the end of next week and that a listed time can change (0.34.0 started listing them).
 
