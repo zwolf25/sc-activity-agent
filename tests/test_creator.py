@@ -326,3 +326,17 @@ def test_a_slot_over_a_day_old_is_dropped_and_reroll_future_keeps_today(tmp_path
     creator.reroll_future(s, n)
     got = s.get("create_slots")
     assert [x["at"] for x in got["due"]] == [n + 60] and got["day"]["HQ"] == "2025-10-27"   # today stays, the week is rolled again on the next tick
+
+
+def test_a_due_slot_outside_the_activity_window_is_dropped_not_created(tmp_path):
+    s, app, c = setup(tmp_path)   # clock: Monday 2025-10-27, 17:00 in New York
+    creates = lambda: [b for m, p, b in app.calls if (m, p) == ("POST", "/workorders")]
+    slot = lambda: s.put("create_slots", {"day": {"HQ": "2025-11-09"}, "due": [{"loc": "HQ", "at": c.clock() - 60}]})
+    for window in ({"hours_start": 9, "hours_end": 12, "days": [0, 1, 2, 3, 4]}, {"hours_start": 9, "hours_end": 18, "days": [5, 6]}):   # hours moved earlier; Monday no longer an activity day
+        s.put("behavior", {"wo_per_month": 2000, **window})
+        slot()
+        assert c.tick() == [] and not creates()
+        assert s.get("create_slots")["due"] == [] and "outside the activity days and hours" in s.get("changes")[-1]["what"]
+    s.put("behavior", {"wo_per_month": 2000, "hours_start": 9, "hours_end": 18, "days": [0, 1, 2, 3, 4]})
+    slot()
+    assert len(c.tick()) == 1 and len(creates()) == 1   # inside the window: created as before

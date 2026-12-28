@@ -218,6 +218,9 @@ class Creator:
                 continue
             slots["due"].remove(due[0])   # drop first: a failed create is never retried blindly (it leaves a VOID shell)
             self.store.put("create_slots", slots)
+            if not planner.in_window(self.clock(), {**planner.DEFAULTS, **self.store.get("behavior", {})}, loc["tz"] or "America/New_York"):
+                self._avoided(loc, "its time is outside the activity days and hours now (Behavior changed today, or the agent resumed after hours)")   # dropped, not held: the volume was meant for the old window
+                continue
             try:
                 out.append((loc["store_id"], self.create(loc) or "avoided, see the audit log"))
                 self.store.put("create_streak", 0)

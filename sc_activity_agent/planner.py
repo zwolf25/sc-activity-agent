@@ -48,6 +48,12 @@ def decision_at(submitted, days, c, tz, rng):
     return _at(day, c["hours_start"] + rng.random() * (c["hours_end"] - c["hours_start"]), tz)
 
 
+def in_window(ts, c, tz):
+    """True when ts falls on an activity day inside the activity hours at the location (the rule `_fit` moves a step to satisfy)."""
+    d = datetime.fromtimestamp(ts, ZoneInfo(tz))
+    return d.weekday() in c["days"] and _at(d.date(), c["hours_start"], tz) <= ts <= _at(d.date(), c["hours_end"], tz)
+
+
 def _fit(ts, prev, c, tz, rng):
     """Moves ts inside activity hours on a business day, keeping it after prev. A step outside the window moves to the start of the
     next one, up to 90 minutes after its start so plans of different WOs do not pile up at the opening minute, and the order rule spreads
@@ -56,7 +62,7 @@ def _fit(ts, prev, c, tz, rng):
     d = datetime.fromtimestamp(ts, z)
     h0, h1 = c["hours_start"], c["hours_end"]
     new = ts
-    if not (d.weekday() in c["days"] and _at(d.date(), h0, tz) <= ts <= _at(d.date(), h1, tz)):
+    if not in_window(ts, c, tz):
         day = d.date() if d.weekday() in c["days"] and ts < _at(d.date(), h0, tz) else _biz_day(d.date(), 1, c["days"])
         new = _at(day, h0, tz) + rng.randint(0, min(5400, int((h1 - h0) * 1800)))   # jitter: steps from many WOs must not all land on exactly h0
     if new <= prev:
