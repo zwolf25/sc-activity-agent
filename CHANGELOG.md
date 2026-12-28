@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Changed: the note under the Dashboard week table said later days are not listed yet. It now says creations are listed through the end of next week and that a listed time can change (0.34.0 started listing them).
 
 ## v0.34.0 - 2026-12-27
 - Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.

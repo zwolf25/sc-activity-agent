@@ -13,7 +13,7 @@
 {% for r in week %}<tr><td class="mono">{{ r.when }}</td><td>{{ 'create WO' if r.kind == 'create_wo' else r.kind.replace('_', ' ') }}</td><td class="mono">{{ r.sc_id or '' }}{% if r.sc_id %} {{ wo_link(r.sc_id) }}{% endif %}{% if r.link %}<br><small class="muted">{{ r.link }}</small>{% endif %}</td><td>{{ r.location }}</td><td>{{ r.detail }}</td>
 <td><span class="pill {{ {'done': 'good', 'failed': 'bad'}.get(r.state, '') }}">{{ r.state }}</span></td></tr>{% else %}<tr><td colspan="6">Nothing planned {{ 'next' if w == 'next' else 'this' }} week.</td></tr>{% endfor %}
 </tbody></table>
-<small class="muted">New work orders show on the day they are created: the agent picks each day's times that day, so later days are not listed yet.</small>
+<small class="muted">Work orders the agent will create are listed through the end of next week. Trade and issue are picked when the work order is created, and a listed time can change if you edit Behavior or pause the agent.</small>
 {% if pages > 1 %}<div class="row"><span class="mono">Page {{ cur }} of {{ pages }} ({{ total }} steps)</span><span>
 {% if cur > 1 %}<a class="btn sm" href="?page={{ cur - 1 }}&w={{ w }}&f=1{{ '&hide_done=1' if hide_done }}{{ '&hide_skipped=1' if hide_skipped }}">Previous</a>{% endif %}
 {% if cur < pages %}<a class="btn sm" href="?page={{ cur + 1 }}&w={{ w }}&f=1{{ '&hide_done=1' if hide_done }}{{ '&hide_skipped=1' if hide_skipped }}">Next</a>{% endif %}</span></div>{% endif %}
