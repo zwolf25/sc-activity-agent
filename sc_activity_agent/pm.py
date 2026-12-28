@@ -32,6 +32,14 @@ def window(desc, tz):
     return (a.timestamp(), b.timestamp()) if a <= b else None
 
 
+def sched_window(sd):
+    """(0, end) from a ScheduledDate string (the window's last day at 23:59:59 with the location's offset), for a PM WO with no window text (B-161); None if unreadable."""
+    try:
+        return (0, dt.datetime.fromisoformat(sd).timestamp())
+    except (TypeError, ValueError):
+        return None
+
+
 def start_at(win, now, rng):
     """When the plan begins: now if there is no window or it is over, else a random moment in it (not in its last two days, so the visit, review and invoice fit)."""
     if not win or win[1] <= now:
@@ -60,7 +68,7 @@ def tick(store, rt, creator, clock=time.time):
             app, user = rt.user_for(loc["store_id"], "sub_note")
             rows = cleanup._pages(app, user, f"/odata/locations({loc['db_id']})/workorders",
                                   {"$filter": f"Source eq 'PM' and ({status})", "$orderby": "ScheduledDate",
-                                   "$select": "Id,Trade,Description", "$expand": "Provider($select=Id)"}, cleanup.MAX)
+                                   "$select": "Id,Trade,Description,ScheduledDate", "$expand": "Provider($select=Id)"}, cleanup.MAX)
             for w in rows:
                 if len(out) >= MAX_PER_PASS:
                     return out
@@ -69,7 +77,8 @@ def tick(store, rt, creator, clock=time.time):
                 wo = app.call(user, "GET", f"/workorders/{w['Id']}", action="pm_check", wo=w["Id"])   # re-read: the list can be stale
                 if wo["Status"]["Primary"] not in cleanup.ACTIVE or cleanup._protected(wo.get("Labels"), protect):
                     continue
-                begin = start_at(window(w.get("Description") or wo.get("Description"), loc["tz"] or "America/New_York"), clock(), rt.rng)
+                win = window(w.get("Description") or wo.get("Description"), loc["tz"] or "America/New_York") or sched_window(w.get("ScheduledDate"))
+                begin = start_at(win, clock(), rt.rng)
                 cleanup.finish_plan(store, rt, {**wo, "_location": loc["store_id"]}, clock(), accept=wo["Status"]["Primary"] == "OPEN", pm=True, start=begin)
                 out.append((w["Id"], f"PM planned at {loc['store_id']}"))
         except ScError as e:

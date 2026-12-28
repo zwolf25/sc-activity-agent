@@ -213,3 +213,24 @@ def test_pm_service_window_is_parsed_and_sets_when_the_plan_starts(tmp_path):
     pm.tick(s, rt, creator, clock=lambda: NOW)
     first = s.db.execute("SELECT MIN(due_at) FROM steps WHERE wo_id=(SELECT id FROM work_orders WHERE sc_id=1)").fetchone()[0]
     assert first >= pm.window(app.listing[0]["Description"], "America/New_York")[0]   # nothing before the window opens
+
+
+def test_pm_without_window_text_uses_scheduled_date_as_the_window_end(tmp_path):
+    """B-161: future ScheduledDate starts the plan before it; an overdue one starts now."""
+    import random
+    from sc_activity_agent import pm
+    w = pm.sched_window("2026-12-24T23:59:59-05:00")
+    assert w and w[0] == 0 and pm.sched_window(None) is None and pm.sched_window("junk") is None
+    rng = random.Random(2)
+    assert pm.start_at(w, w[1] + 1, rng) == w[1] + 1   # overdue: now
+    assert all(NOW <= pm.start_at((0, NOW + 10 * 86400), NOW, rng) <= NOW + 8 * 86400 for _ in range(20))
+    for sd, late in (("2000-01-01T23:59:59+00:00", True), ("2099-01-01T23:59:59+00:00", False)):
+        s, app, rt = setup(tmp_path / ("a" if late else "b"), [wo(1, upd=NEW)])
+        s.db.execute("INSERT INTO connections VALUES(2,'provider','P','c','x',77)")
+        s.db.commit()
+        app.listing[0].update(Provider={"Id": 77}, Description="no window", ScheduledDate=sd)
+        s.put("pm", {"on": True})
+        creator = type("C", (), {"our_trades": lambda self, loc: {"HVAC"}})()
+        pm.tick(s, rt, creator, clock=lambda: NOW)
+        first = s.db.execute("SELECT MIN(due_at) FROM steps WHERE wo_id=(SELECT id FROM work_orders WHERE sc_id=1)").fetchone()[0]
+        assert (first < NOW + 3 * 86400) == late
