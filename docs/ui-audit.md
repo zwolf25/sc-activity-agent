@@ -24,6 +24,7 @@ Counts, unchanged from round 4: six font sizes (11, 12, 13, 14, 18, 26 px), one 
 | Finding | Where it went |
 |---|---|
 | Activity days wrapped to three rows (3, 2, 2 checkboxes) in the 180 px slider column. | Shipped in 0.34.0 (B-158): the group is a 4-column grid spanning the slider and spacer columns, two rows. Measured fine at 1913 px (dark) and 390 px, no horizontal scroll. The empty spacer `<span>` in that row was removed. |
+| Dashboard week table gained rows (creates up to 13 days out) in the same look as pending steps. | Shipped in 0.34.0 (B-160). By decision no new pill or hide box: the WO column is empty and Context says "Trade and issue are picked at creation". The Status column stays on Next week although every row there is `pending`, for consistency with This week. |
 | Browsers keep the old `app.css` across a restart, so a CSS fix can look unshipped until a hard reload. | Noted only; the console serves `app.css` without a version query. Not worth a change for a local tool. |
 
 ### Still in the backlog

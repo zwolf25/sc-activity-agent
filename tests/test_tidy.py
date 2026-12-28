@@ -57,8 +57,9 @@ def test_a_finished_incident_no_longer_blocks_the_next_one_but_a_running_child_d
 
 def test_a_linked_child_takes_the_latest_creation_slot_of_its_location(tmp_path):
     s, app, rt, c = setup(tmp_path)
-    s.put("create_slots", {"day": {}, "due": [{"loc": "HQ", "at": 5}, {"loc": "HQ", "at": 9}, {"loc": "OTHER", "at": 20}]})
+    n = c.clock()   # slots of today only: one of tomorrow must stay (0.34.0 rolls the week ahead)
+    s.put("create_slots", {"day": {}, "due": [{"loc": "HQ", "at": n + 5}, {"loc": "HQ", "at": n + 9}, {"loc": "OTHER", "at": n + 20}, {"loc": "HQ", "at": n + 86400}]})
     c._spend_slot(rt.location("HQ"))
-    assert [(x["loc"], x["at"]) for x in s.get("create_slots")["due"]] == [("HQ", 5), ("OTHER", 20)]
+    assert [(x["loc"], x["at"]) for x in s.get("create_slots")["due"]] == [("HQ", n + 5), ("OTHER", n + 20), ("HQ", n + 86400)]
     c._spend_slot(rt.location("HQ")); c._spend_slot(rt.location("HQ"))   # none left: nothing breaks
-    assert [x["loc"] for x in s.get("create_slots")["due"]] == ["OTHER"]
+    assert [x["loc"] for x in s.get("create_slots")["due"]] == ["OTHER", "HQ"]

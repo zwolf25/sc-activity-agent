@@ -652,3 +652,19 @@ def test_b148_duplicate_check_toggle_lives_on_behavior(tmp_path):
     assert s.get("dup_check") is False
     c.post("/behavior", content="wo_per_month=60&dup_on=off&dup_on=on", headers={"content-type": "application/x-www-form-urlencoded"})
     assert s.get("dup_check") is True
+
+
+def test_dashboard_next_week_lists_creates_and_a_behavior_change_that_matters_rerolls_them(tmp_path):
+    import time
+    from sc_activity_agent import status
+    s, c = client(tmp_path)
+    s.db.execute("INSERT INTO locations(store_id, db_id, subscriber_id, name, enabled) VALUES('HQ-NYC', 1, 2, 'HQ', 1)")
+    s.db.commit()
+    wed = status.week_start().timestamp() + 9 * 86400 + 12 * 3600   # next Wednesday noon
+    s.put("create_slots", {"day": {"HQ-NYC": "2099-01-01"}, "due": [{"loc": "HQ-NYC", "at": wed}]})
+    assert c.get("/dashboard?w=next").text.count("<td>create WO</td>") == 1
+    c.post("/behavior", data={"wo_per_month": "20", "days": ["0", "1", "2", "3", "4"]})   # volume changed: the rolled week is dropped
+    assert s.get("create_slots")["due"] == []
+    s.put("create_slots", {"day": {"HQ-NYC": "2099-01-01"}, "due": [{"loc": "HQ-NYC", "at": wed}]})
+    c.post("/behavior", data={"wo_per_month": "20", "days": ["0", "1", "2", "3", "4"]})   # same values: nothing to redo
+    assert len(s.get("create_slots")["due"]) == 1

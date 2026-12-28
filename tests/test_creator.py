@@ -211,7 +211,7 @@ def test_alert_after_three_failed_creates_in_a_row(tmp_path, monkeypatch):
     s.db.execute("DELETE FROM connections WHERE side='provider'")
     s.db.commit()
     for _ in range(3):
-        s.put("create_slots", {"day": {"HQ": "2025-10-27"}, "due": [{"loc": "HQ", "at": 0}]})
+        s.put("create_slots", {"day": {"HQ": "2025-10-27"}, "due": [{"loc": "HQ", "at": c.clock() - 60}]})
         c.tick()
     assert sent == [3] and s.get("create_streak") == 3
 
@@ -297,3 +297,32 @@ def test_create_with_avoid_off_always_creates(tmp_path):
     s, app, c = setup(tmp_path)
     app.dups = [{"TrackingNumber": 555}]
     assert c.create(s.db.execute("SELECT * FROM locations").fetchone(), avoid=False) == 9001
+
+
+def test_creation_times_roll_through_next_sunday_and_an_old_saved_day_still_reads(tmp_path):
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    s, app, c = setup(tmp_path)   # NOW + 9 h is Monday 2025-10-27, 17:00 in New York
+    ny = ZoneInfo("America/New_York")
+    day = lambda x: dt.datetime.fromtimestamp(x, ny).date().isoformat()
+    s.put("create_slots", {"day": {"HQ": "2025-10-27"}, "due": []})   # saved by 0.33: rolled through today
+    c._roll_day(s.db.execute("SELECT * FROM locations").fetchone())
+    got = s.get("create_slots")
+    assert got["day"]["HQ"] == "2025-11-09"
+    days = {day(x["at"]) for x in got["due"]}
+    assert days and min(days) == "2025-10-28" and max(days) <= "2025-11-09" and "2025-11-03" in days   # nothing re-rolled for today, next week covered
+    before = len(got["due"])
+    c._roll_day(s.db.execute("SELECT * FROM locations").fetchone())
+    assert len(s.get("create_slots")["due"]) == before   # rolled once
+
+
+def test_a_slot_over_a_day_old_is_dropped_and_reroll_future_keeps_today(tmp_path):
+    s, app, c = setup(tmp_path)
+    n = c.clock()
+    s.put("create_slots", {"day": {"HQ": "2025-11-09"}, "due": [{"loc": "HQ", "at": n - 2 * 86400}, {"loc": "HQ", "at": n + 60}, {"loc": "HQ", "at": n + 3 * 86400}]})
+    c.tick()
+    assert [x["at"] for x in s.get("create_slots")["due"]] == [n + 60, n + 3 * 86400]   # the 2-day-old slot is gone, later ones stay
+    from sc_activity_agent import creator
+    creator.reroll_future(s, n)
+    got = s.get("create_slots")
+    assert [x["at"] for x in got["due"]] == [n + 60] and got["day"]["HQ"] == "2025-10-27"   # today stays, the week is rolled again on the next tick

@@ -5,6 +5,7 @@
 ## v0.34.0 - 2026-12-27
 - Restart the agent after updating. Nothing pauses; plans already saved run as before.
 - Changed: planned-maintenance (PM) work orders are now planned inside their service window. When the description says "Service Window:1, Oct 2026 - 30, Oct 2026", the visit starts at a random moment in that window, not in its last two days. A window that is already over, or a description without one, starts now as before. The hourly pass also takes the soonest-due PM work orders first. Only matters when "Work planned-maintenance (PM) work orders" is on in Settings.
+- New: the Dashboard week table now lists the work orders the agent will create next week as well as this week's. The agent picks the creation times a week or two ahead (through the Sunday of next week); trade and issue are still chosen when the work order is created. Saving Behavior with a new volume, activity days or hours re-picks the times from tomorrow on. After a pause or sleep of more than a day, creation times older than a day are dropped instead of all being released at once. A listed creation can still not happen (paused, daily limit, duplicate check, "Solved by troubleshooting", location off).
 - Changed: on Behavior, the seven Activity days checkboxes sit on two rows instead of three.
 
 ## v0.33.1 - 2026-12-25

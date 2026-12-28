@@ -1,8 +1,10 @@
 """Behavior page: the sliders and their save route (B-133, split out of app.py)."""
+import time
+
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 
-from .. import planner
+from .. import creator, planner
 
 # key, label, hint, min, max, step
 # Order = where the behavior first shows up in the WO flow, earliest first (create, accept, proposal, visits, review, invoice, payment), global settings last.
@@ -63,7 +65,10 @@ def register(app, store, page):
         if "hours_start" in vals and "hours_end" in vals:
             vals["hours_end"] = max(vals["hours_end"], vals["hours_start"] + 1)
         days = sorted({int(d) for d in form.getlist("days") if d in list("0123456")}) or [0, 1, 2, 3, 4]   # at least one day, or nothing would ever run
+        old = {**planner.DEFAULTS, **store.get("behavior", {})}
         store.put("behavior", {**vals, "days": days})
+        if any(old.get(k) != ({**vals, "days": days}).get(k, old.get(k)) for k in ("wo_per_month", "days", "hours_start", "hours_end")):
+            creator.reroll_future(store, time.time())   # the creation times already rolled for the coming days used the old values
         store.put("days", days)
         if "dup_on" in form:   # B-148: the duplicate check sits in the creation flow, after Work orders per month
             store.put("dup_check", form["dup_on"] == "on")

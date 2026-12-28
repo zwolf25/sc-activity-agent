@@ -181,17 +181,24 @@ class Creator:
 
     # --- daily slots ---
     def _roll_day(self, loc):
+        """Roll the creation times from the first unrolled day through the Sunday of next week (0.34.0), so the Dashboard can show both weeks.
+        `day[store_id]` is the last day rolled; a value saved by an older version (today's date) reads the same way."""
         b = {**planner.DEFAULTS, **self.store.get("behavior", {})}
         tz = ZoneInfo(loc["tz"] or "America/New_York")
         today = dt.datetime.fromtimestamp(self.clock(), tz).date()
+        last = today - dt.timedelta(days=today.weekday()) + dt.timedelta(days=13)
         slots = self.store.get("create_slots", {"day": {}, "due": []})
-        if slots["day"].get(loc["store_id"]) == today.isoformat():
+        done = slots["day"].get(loc["store_id"])
+        first = max(dt.date.fromisoformat(done) + dt.timedelta(days=1), today) if done else today
+        if first > last:
             return slots
-        slots["day"][loc["store_id"]] = today.isoformat()
-        n = generator.daily_count(self.rng, b["wo_per_month"], today, b["days"])
-        lo = dt.datetime.combine(today, dt.time(int(b["hours_start"])), tz).timestamp()
-        hi = dt.datetime.combine(today, dt.time(min(int(b["hours_end"]), 23)), tz).timestamp() - 1800
-        slots["due"] += [{"loc": loc["store_id"], "at": self.rng.uniform(lo, max(lo, hi))} for _ in range(n)]
+        slots["day"][loc["store_id"]] = last.isoformat()
+        for k in range((last - first).days + 1):
+            day = first + dt.timedelta(days=k)
+            n = generator.daily_count(self.rng, b["wo_per_month"], day, b["days"])
+            lo = dt.datetime.combine(day, dt.time(int(b["hours_start"])), tz).timestamp()
+            hi = dt.datetime.combine(day, dt.time(min(int(b["hours_end"]), 23)), tz).timestamp() - 1800
+            slots["due"] += [{"loc": loc["store_id"], "at": self.rng.uniform(lo, max(lo, hi))} for _ in range(n)]
         self.store.put("create_slots", slots)
         return slots
 
@@ -200,6 +207,10 @@ class Creator:
         if self.store.get("paused_at") is not None:
             return []
         out = []
+        stale = self.clock() - 86400   # a pause or sleep over several days must not release the whole backlog of slots at once (the week is rolled ahead since 0.34.0)
+        old = self.store.get("create_slots")
+        if old and any(s["at"] < stale for s in old["due"]):
+            self.store.put("create_slots", {**old, "due": [s for s in old["due"] if s["at"] >= stale]})
         for loc in self.store.db.execute("SELECT * FROM locations WHERE enabled=1").fetchall():   # fetchall: see our_trades
             slots = self._roll_day(loc)
             due = [s for s in slots["due"] if s["loc"] == loc["store_id"] and s["at"] <= self.clock()]
@@ -437,7 +448,10 @@ class Creator:
         """B-124: a linked child takes one of the location's creation slots left today (the latest one), so `wo_per_month` stays the total volume.
         With none left, the day simply runs over: the daily limit in `caps.py` still counts it."""
         slots = self.store.get("create_slots", {"day": {}, "due": []})
-        mine = [s for s in slots["due"] if s["loc"] == loc["store_id"]]
+        tz = ZoneInfo(loc["tz"] or "America/New_York")
+        day = dt.datetime.fromtimestamp(self.clock(), tz).replace(hour=0, minute=0, second=0, microsecond=0)
+        lo, hi = day.timestamp(), (day + dt.timedelta(days=1)).timestamp()   # today only: later days are rolled too since 0.34.0
+        mine = [s for s in slots["due"] if s["loc"] == loc["store_id"] and lo <= s["at"] < hi]
         if mine:
             slots["due"].remove(max(mine, key=lambda s: s["at"]))
             self.store.put("create_slots", slots)
@@ -462,3 +476,17 @@ class Creator:
             ctx["photo_set"] = pic[0]
         except ScError:
             pass
+
+
+def reroll_future(store, now):
+    """After Behavior changes the volume, days or hours: forget the creation times from tomorrow on, so the next tick rolls them again with the new values. Today's stay."""
+    slots = store.get("create_slots")
+    if not slots:
+        return
+    for loc in store.db.execute("SELECT store_id, tz FROM locations").fetchall():
+        d = dt.datetime.fromtimestamp(now, ZoneInfo(loc["tz"] or "America/New_York"))
+        tomorrow = (d + dt.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        slots["due"] = [s for s in slots["due"] if s["loc"] != loc["store_id"] or s["at"] < tomorrow]
+        if loc["store_id"] in slots["day"]:
+            slots["day"][loc["store_id"]] = d.date().isoformat()
+    store.put("create_slots", slots)
