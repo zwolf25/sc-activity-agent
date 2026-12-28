@@ -197,6 +197,8 @@ def test_pm_service_window_is_parsed_and_sets_when_the_plan_starts(tmp_path):
     from sc_activity_agent import pm
     w = pm.window("ANNUAL FIRE SUPPRESSION PPM - Service Window:1, Nov 2025 - 30, Nov 2025", "America/New_York")
     assert w and w[1] - w[0] > 29 * 86400
+    one = pm.window("Quarterly HVAC PM  - Service Window:20, Oct 2026 - 20, Oct 2026", "America/New_York")   # the real one-day shape seen on SB2 (B-159)
+    assert one and 86399 <= one[1] - one[0] <= 86400
     assert pm.window("no window here", "UTC") is None and pm.window("Service Window:31, Nov 2025 - 30, Nov 2025", "UTC") is None
     rng = random.Random(1)
     assert pm.start_at(None, NOW, rng) == NOW and pm.start_at((NOW - 9 * 86400, NOW - 86400), NOW, rng) == NOW   # no window, window over: now
