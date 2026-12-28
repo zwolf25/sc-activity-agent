@@ -190,3 +190,24 @@ def test_pm_pass_is_off_by_default_and_marks_the_plan(tmp_path):
     assert sorted(i for i, _ in out) == [1]   # not 2 (foreign provider), 7 (the agent's own)
     assert '"pm": true' in s.db.execute("SELECT ctx FROM work_orders WHERE sc_id=1").fetchone()[0]
     assert pm.tick(s, rt, creator, clock=lambda: NOW + 60) == []   # once an hour
+
+
+def test_pm_service_window_is_parsed_and_sets_when_the_plan_starts(tmp_path):
+    import random
+    from sc_activity_agent import pm
+    w = pm.window("ANNUAL FIRE SUPPRESSION PPM - Service Window:1, Nov 2025 - 30, Nov 2025", "America/New_York")
+    assert w and w[1] - w[0] > 29 * 86400
+    assert pm.window("no window here", "UTC") is None and pm.window("Service Window:31, Nov 2025 - 30, Nov 2025", "UTC") is None
+    rng = random.Random(1)
+    assert pm.start_at(None, NOW, rng) == NOW and pm.start_at((NOW - 9 * 86400, NOW - 86400), NOW, rng) == NOW   # no window, window over: now
+    assert all(w[0] <= pm.start_at(w, NOW, rng) <= w[1] - 2 * 86400 for _ in range(20))   # future window: inside it, not in the last two days
+    s, app, rt = setup(tmp_path, [wo(1, upd=NEW)])
+    s.db.execute("INSERT INTO connections VALUES(2,'provider','P','c','x',77)")
+    s.db.commit()
+    app.listing[0]["Provider"] = {"Id": 77}
+    app.listing[0]["Description"] = "PPM - Service Window:1, Dec 2025 - 31, Dec 2025"
+    s.put("pm", {"on": True})
+    creator = type("C", (), {"our_trades": lambda self, loc: {"HVAC"}})()
+    pm.tick(s, rt, creator, clock=lambda: NOW)
+    first = s.db.execute("SELECT MIN(due_at) FROM steps WHERE wo_id=(SELECT id FROM work_orders WHERE sc_id=1)").fetchone()[0]
+    assert first >= pm.window(app.listing[0]["Description"], "America/New_York")[0]   # nothing before the window opens

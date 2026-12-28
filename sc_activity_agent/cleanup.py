@@ -81,12 +81,12 @@ def _eta(w, key):
         return 0
 
 
-def finish_plan(store, rt, w, now, accept=False, pm=False):
+def finish_plan(store, rt, w, now, accept=False, pm=False, start=None):
     """Give a WO held by one of our providers a short plan: one visit, review, invoice, approve, pay. Times fit the activity window.
-    accept adds the Provider's accept first, for a WO that is still OPEN (B-51). pm marks a planned-maintenance WO (B-15): its invoice step skips when the WO allows none."""
+    accept adds the Provider's accept first, for a WO that is still OPEN (B-51). start (B-145) begins the plan later than now. pm marks a planned-maintenance WO (B-15): its invoice step skips when the WO allows none."""
     loc = store.db.execute("SELECT * FROM locations WHERE store_id=?", (w["_location"],)).fetchone()
     c, rng, tz = {**planner.DEFAULTS, **store.get("behavior", {})}, rt.rng, loc["tz"] or "America/New_York"
-    t, steps = now, []
+    t, steps = start or now, []
     gap = _eta(w, "ScheduledDate") - (_eta(w, "CallDate") or _eta(w, "CreatedDate"))   # original ETA minus call date
     if 0 < gap <= c["emergency_hours"] * 3600 and _eta(w, "ScheduledDate") > now:   # urgent and the visit still ahead: the availability exchange comes first (B-08)
         for kind, lo, hi, payload in (("sub_note", 300, 900, {"situation": "followup"}), ("prov_note", 600, 1200, {"situation": "eta"})):

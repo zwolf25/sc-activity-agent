@@ -15,6 +15,21 @@ Check every page (Dashboard, Behavior, Locations, Connections, Audit log, Errors
 7. Accessibility: focus ring, `aria-current`, roles, color never the only signal, keyboard order.
 8. Dead or duplicated CSS and inline styles.
 
+## Audit 2026-12-27 round 5 (agent 0.34.0)
+
+Method: grep counts, then the Behavior page in the browser on a scratch SB2 instance (dark mode, 1913 px wide, and a 390 px iframe). Other pages were not looked at this round; B-142 (dark mode and phone width page by page) stays open, and Dashboard, Settings, Connections, Locations, Errors and Audit are due a look next release.
+
+Counts, unchanged from round 4: six font sizes (11, 12, 13, 14, 18, 26 px), one inline `style=` (Demo cleanup), 27 hex colors in the CSS (all tokens), no `<a><button>` nesting, 6 `aria-label`. The two undefined classes found in round 4 (`dc`, `grpform`) are no longer in the templates.
+
+| Finding | Where it went |
+|---|---|
+| Activity days wrapped to three rows (3, 2, 2 checkboxes) in the 180 px slider column. | Shipped in 0.34.0 (B-158): the group is a 4-column grid spanning the slider and spacer columns, two rows. Measured fine at 1913 px (dark) and 390 px, no horizontal scroll. The empty spacer `<span>` in that row was removed. |
+| Browsers keep the old `app.css` across a restart, so a CSS fix can look unshipped until a hard reload. | Noted only; the console serves `app.css` without a version query. Not worth a change for a local tool. |
+
+### Still in the backlog
+
+B-139, B-142, B-143, B-146, B-152, B-157.
+
 ## Audit 2026-12-25 round 4 (agent 0.33.0, backlog review)
 
 Method: grep counts only over `static/app.css` and the templates. No browser pass this round; B-142 (dark mode and phone width, page by page) is still the open "needs eyes" item.

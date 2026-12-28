@@ -1,15 +1,43 @@
 """B-15: give a plan to planned-maintenance (PM) work orders held by our providers. Once an hour (setting pm.on, off by default) it
 lists active `Source eq 'PM'` WOs at the enabled locations, keeps those held by one of our providers in a trade where Rank 1 is ours, and
 plans them with cleanup.finish_plan: accept if still open, check-in, check-out, review, and an invoice only when the WO allows one.
-Subscribers cannot create PMs through the API, so these are existing WOs; the window end (ScheduledDate) is not parsed, since the
-plan starts now like any other picked-up WO."""
+Subscribers cannot create PMs through the API, so these are existing WOs. B-145: a "Service Window:1, Oct 2026 - 30, Oct 2026" line in
+the description sets when the visit starts (inside the window, at a random point, in the location's time zone); a window already over
+or a description without one starts now. WOs are taken soonest-due first."""
+import datetime as dt
+import re
 import time
+from zoneinfo import ZoneInfo
 
 from . import cleanup
 from .client import ScError
 
 EVERY, MAX_PER_PASS = 3600, 10
 DEFAULTS = {"on": False}
+_MON = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+_WIN = re.compile(r"Service Window:\s*(\d{1,2}),\s*([A-Za-z]{3,9})\s+(\d{4})\s*-\s*(\d{1,2}),\s*([A-Za-z]{3,9})\s+(\d{4})")
+
+
+def window(desc, tz):
+    """(start, end) epoch seconds of the Service Window text, start at local midnight and end at the end of the last day; None if absent or unreadable."""
+    m = _WIN.search(desc or "")
+    if not m or m[2][:3].lower() not in _MON or m[5][:3].lower() not in _MON:
+        return None
+    try:
+        z = ZoneInfo(tz)
+        a = dt.datetime(int(m[3]), _MON[m[2][:3].lower()], int(m[1]), tzinfo=z)
+        b = dt.datetime(int(m[6]), _MON[m[5][:3].lower()], int(m[4]), 23, 59, 59, tzinfo=z)
+    except ValueError:   # day 31 in a 30-day month
+        return None
+    return (a.timestamp(), b.timestamp()) if a <= b else None
+
+
+def start_at(win, now, rng):
+    """When the plan begins: now if there is no window or it is over, else a random moment in it (not in its last two days, so the visit, review and invoice fit)."""
+    if not win or win[1] <= now:
+        return now
+    lo = max(now, win[0])
+    return lo + rng.random() * (max(lo, win[1] - 2 * 86400) - lo)
 
 
 def settings(store):
@@ -31,8 +59,8 @@ def tick(store, rt, creator, clock=time.time):
             trades = creator.our_trades(loc)
             app, user = rt.user_for(loc["store_id"], "sub_note")
             rows = cleanup._pages(app, user, f"/odata/locations({loc['db_id']})/workorders",
-                                  {"$filter": f"Source eq 'PM' and ({status})", "$orderby": "CreatedDate",
-                                   "$select": "Id,Trade", "$expand": "Provider($select=Id)"}, cleanup.MAX)
+                                  {"$filter": f"Source eq 'PM' and ({status})", "$orderby": "ScheduledDate",
+                                   "$select": "Id,Trade,Description", "$expand": "Provider($select=Id)"}, cleanup.MAX)
             for w in rows:
                 if len(out) >= MAX_PER_PASS:
                     return out
@@ -41,7 +69,8 @@ def tick(store, rt, creator, clock=time.time):
                 wo = app.call(user, "GET", f"/workorders/{w['Id']}", action="pm_check", wo=w["Id"])   # re-read: the list can be stale
                 if wo["Status"]["Primary"] not in cleanup.ACTIVE or cleanup._protected(wo.get("Labels"), protect):
                     continue
-                cleanup.finish_plan(store, rt, {**wo, "_location": loc["store_id"]}, clock(), accept=wo["Status"]["Primary"] == "OPEN", pm=True)
+                begin = start_at(window(w.get("Description") or wo.get("Description"), loc["tz"] or "America/New_York"), clock(), rt.rng)
+                cleanup.finish_plan(store, rt, {**wo, "_location": loc["store_id"]}, clock(), accept=wo["Status"]["Primary"] == "OPEN", pm=True, start=begin)
                 out.append((w["Id"], f"PM planned at {loc['store_id']}"))
         except ScError as e:
             out.append((loc["store_id"], f"{str(e)[:120]}"))

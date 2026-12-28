@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.34.0 - 2026-12-27
+- Restart the agent after updating. Nothing pauses; plans already saved run as before.
+- Changed: planned-maintenance (PM) work orders are now planned inside their service window. When the description says "Service Window:1, Oct 2026 - 30, Oct 2026", the visit starts at a random moment in that window, not in its last two days. A window that is already over, or a description without one, starts now as before. The hourly pass also takes the soonest-due PM work orders first. Only matters when "Work planned-maintenance (PM) work orders" is on in Settings.
+- Changed: on Behavior, the seven Activity days checkboxes sit on two rows instead of three.
+
 ## v0.33.1 - 2026-12-25
 - Restart the agent after updating. Nothing pauses; plans already saved run as before. Console look only; no behavior change.
 - Changed: the Behavior page is about a third shorter. Each slider row has a wide label and hint column and a fixed-width slider, so hints wrap to two or three lines instead of five or six.
