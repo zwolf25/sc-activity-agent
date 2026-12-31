@@ -102,3 +102,30 @@ def test_sweep_in_thread_runs_one_at_a_time_and_logs_errors(tmp_path, monkeypatc
     gate.set()
     cli._sweep.join(5)
     assert calls == [1] and "cleanup sweep error: RuntimeError: boom" in capsys.readouterr().out
+
+
+def test_pickup_in_thread_runs_pickup_then_pm_once_at_a_time(tmp_path, monkeypatch, capsys):
+    import threading
+
+    from sc_activity_agent import cli, pickup, pm
+    from sc_activity_agent.store import Store
+    s = Store(tmp_path)
+    gate, order = threading.Event(), []
+
+    def slow_pickup(store, rt, creator):
+        order.append("pickup")
+        gate.wait(5)
+        return [("1", "planned")]
+
+    def boom_pm(store, rt, creator):
+        order.append("pm")
+        raise RuntimeError("boom")
+    monkeypatch.setattr(pickup, "tick", slow_pickup)
+    monkeypatch.setattr(pm, "tick", boom_pm)
+    cli._pickup = None
+    assert cli.pickup_in_thread(s, None, None) == []
+    cli.pickup_in_thread(s, None, None)   # first one still running: no second thread
+    gate.set()
+    cli._pickup.join(5)
+    out = capsys.readouterr().out
+    assert order == ["pickup", "pm"] and "pickup 1: planned" in out and "pm loop error: RuntimeError: boom" in out

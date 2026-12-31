@@ -123,3 +123,18 @@ B-139, B-142, B-143 (accessibility pass: aria-labels, progressbar roles, skip li
 ## Round 6 (0.34.1, 2026-12-27)
 
 No UI change except one line of copy: the note under the Dashboard week table now matches the next-week listing (0.34.0). Grep counts unchanged; no new page looked at.
+
+
+## Round 7 (0.34.2, 2026-12-30)
+
+Counts (grep over `app.css` and templates): unchanged; one `h2` per page, no `<a><button>` nesting. Looked at the source of the pages touched; no browser look this round (Errors and Dashboard markup only gained attributes).
+
+### Shipped in 0.34.2 (B-143, part)
+
+| Finding | Fix |
+|---|---|
+| Terse buttons read as "Dismiss", "Clear", "Previous", "Next", "Retry" with no object for a screen reader. | `aria-label` names the object: Dismiss notice (with its text), Clear work order creation errors, Previous/Next page (server pager says "of steps", browser pager says "page"), Retry/Skip (all) with the step kind. Visible text is unchanged and each label starts with it. |
+
+### Still in the backlog
+
+B-143 (keyboard walk of Behavior and Settings, needs a browser), B-139, B-142.

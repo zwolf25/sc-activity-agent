@@ -18,7 +18,7 @@ def scrub(o, key=""):
     if isinstance(o, list):
         return [scrub(v, key) for v in o]
     if isinstance(o, str):
-        return re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "user@example.com", re.sub(r"\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b", "555-0100", o))
+        return re.sub(r"\bby [A-Z][a-z]+ [A-Z][a-z]+", "by Some User", re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "user@example.com", re.sub(r"\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b", "555-0100", o)))
     return o
 
 

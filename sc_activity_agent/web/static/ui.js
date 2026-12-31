@@ -12,7 +12,7 @@ document.querySelectorAll('table[data-page]').forEach(t => {
     bar.replaceChildren();
     if (rows.length && !hit.length) { bar.textContent = 'No matching rows.'; return; }
     if (hit.length <= size) return;
-    const mk = (txt, to) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sm'; b.textContent = txt;
+    const mk = (txt, to) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sm'; b.textContent = txt; b.setAttribute('aria-label', txt + ' page');
       b.disabled = to < 0 || to >= pages; b.onclick = () => { page = to; draw(); }; return b; };
     const info = document.createElement('span'); info.className = 'mono'; info.textContent = `Page ${page + 1} of ${pages} (${hit.length} rows)`;
     bar.append(info, mk('Previous', page - 1), mk('Next', page + 1));

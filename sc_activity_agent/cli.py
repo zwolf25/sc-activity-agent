@@ -63,6 +63,33 @@ def sweep_in_thread(store, rt):
     return []
 
 
+_pickup = None
+
+
+def pickup_in_thread(store, rt, creator):
+    """B-153: the hourly pickup and PM passes make about a dozen API calls at ~15 calls/min, so they run off the step loop.
+    One thread at a time (pickup, then PM, which share the call budget); a slow pass is not started twice."""
+    global _pickup
+    import threading
+
+    from . import pickup, pm
+    if _pickup is not None and _pickup.is_alive():
+        return []
+
+    def go():
+        for name, tick in (("pickup", pickup.tick), ("pm", pm.tick)):
+            try:
+                for key, outcome in tick(store, rt, creator):
+                    print(time.strftime("%H:%M:%S"), f"{name} {key}: {outcome}")
+            except Exception as e:  # noqa: BLE001
+                print(time.strftime("%H:%M:%S"), f"{name} loop error: {type(e).__name__}: {e}")
+            finally:
+                store.settle(f"loop piece {name}")
+    _pickup = threading.Thread(target=go, daemon=True)
+    _pickup.start()
+    return []
+
+
 def cmd_cleanup(args, store):
     from . import cleanup
     _, rt = build_engine(store, with_rt=True)
@@ -158,7 +185,7 @@ def cmd_run(args, store):
         threading.Thread(target=uvicorn.run, args=(create_app(store, engine, rt),),
                          kwargs={"host": "127.0.0.1", "port": port, "log_level": "warning"}, daemon=True).start()
         print(f"Console: http://127.0.0.1:{port}")
-    from . import caps, demo_cleanup, pickup, pm, smoke, tidy, update
+    from . import caps, demo_cleanup, smoke, tidy, update
     from . import cleanup
     from .creator import Creator
     creator = Creator(store, rt, rt.rng)
@@ -173,7 +200,7 @@ def cmd_run(args, store):
             engine.paused_at = store.get("paused_at")
             # one failing piece must not stop the others, or the whole agent
             for name, fn in (("limits", lambda: caps.check(store)), ("tidy", lambda: tidy.tick(store)), ("update pause", lambda: update.recover(store, engine)), ("step", engine.tick), ("update", lambda: (update.check(store), [])[1]),
-                             ("create", creator.tick), ("watch", lambda: watch(store, rt)), ("pickup", lambda: pickup.tick(store, rt, creator)), ("pm", lambda: pm.tick(store, rt, creator)),
+                             ("create", creator.tick), ("watch", lambda: watch(store, rt)), ("pickup and PM", lambda: pickup_in_thread(store, rt, creator)),
                              ("cleanup", lambda: sweep_in_thread(store, rt)), ("demo cleanup", lambda: demo_cleanup.tick(store, rt, engine)),
                              ("smoke", lambda: smoke.tick(store, engine, rt))):
                 try:

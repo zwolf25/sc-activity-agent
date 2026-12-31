@@ -6,7 +6,7 @@ import time
 from . import cleanup
 from .client import ScError
 
-EVERY, MAX_PER_PASS = 3600, 10   # shortcut: runs in the main loop, so a pass of ~12 calls at 15 calls/min holds the step loop about a minute an hour; move to a thread like the sweep if that shows
+EVERY, MAX_PER_PASS = 3600, 10
 DEFAULTS = {"on": True, "days": 7}
 
 

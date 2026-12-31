@@ -3,16 +3,28 @@
   "Stores": []
  },
  "UserProfile": {
-  "AccountPayableManager": false,
-  "AuthUserId": 8029022,
+  "AccountPayableManager": true,
+  "AuthUserId": 677225,
   "CobranderId": 2189,
   "CultureName": "en",
   "Dashboards": [
    {
     "DashDescription": "",
     "IsDeleted": false,
+    "Name": "PM Store Dashboard",
+    "SetupId": 2751
+   },
+   {
+    "DashDescription": "",
+    "IsDeleted": false,
     "Name": "PM Expert Dashboard",
     "SetupId": 2752
+   },
+   {
+    "DashDescription": "",
+    "IsDeleted": false,
+    "Name": "Asset Dashboard",
+    "SetupId": 3151
    }
   ],
   "DefaultScUserSetupId": 2752,
@@ -20,7 +32,7 @@
   "Districts": [],
   "Email": "redacted",
   "EulaSigned": false,
-  "FirstTimeUser": true,
+  "FirstTimeUser": false,
   "FullName": "redacted",
   "HasLocationNoteRestrictions": false,
   "HasRestrictedAccess": false,
@@ -32,22 +44,22 @@
   "IsUniversalUser": false,
   "Limits": {
    "InvoiceLimit": {
-    "Amount": 0.0,
+    "Amount": 100000.0,
     "CurrencyId": 1
    },
    "NteLimit": {
-    "Amount": 0.0,
+    "Amount": 100000.0,
     "CurrencyId": 1
    },
    "ProposalLimit": {
-    "Amount": 0.0,
+    "Amount": 100000.0,
     "CurrencyId": 1
    }
   },
   "LocationAccess": "",
   "LoginUrl": "https://login.servicechannel.com/",
   "LogoUrl": "",
-  "MaximumNteAmount": 0.0,
+  "MaximumNteAmount": 100000.0,
   "Microstrategy": 0,
   "ParentSubscriberId": 0,
   "ParentSubscriberName": "",
@@ -57,14 +69,44 @@
   "RegionAccess": "",
   "Regions": [],
   "RoleID": 0,
-  "Roles": [],
+  "Roles": [
+   4,
+   9,
+   16,
+   17,
+   18,
+   19,
+   22,
+   23,
+   25,
+   26,
+   28,
+   29,
+   33,
+   34,
+   35,
+   36,
+   39,
+   40,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   53,
+   55,
+   56,
+   57,
+   59
+  ],
   "SetupId": 0,
   "Stores": [],
   "SubscriberId": 2014917582,
   "SubscriberName": "ServiceChannel Product Management",
   "TradesPermitted": [],
   "UserHasInvoiceAccess": false,
-  "UserId": 8177231,
+  "UserId": 2381867,
   "UserName": "redacted",
   "UserNameOrEmptyString": "redacted",
   "UserNameOrFullName": "redacted"

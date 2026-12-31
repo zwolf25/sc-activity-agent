@@ -64,6 +64,7 @@
    "ValueFormat": 0
   }
  ],
+ "ApprovalCode": "1234",
  "ApprovalCodes": [],
  "ApprovedDate": "2026-11-02T10:57:18.797-05:00",
  "ApprovedDateStr": "11/2/2026",
@@ -97,7 +98,7 @@
   "OtherDescription": "",
   "TravelAmount": 0.0
  },
- "InvoiceBalance": 648.86,
+ "InvoiceBalance": 0.0,
  "InvoiceDate": "2026-11-02T08:00:22-05:00",
  "InvoiceDateStr": "11/2/2026",
  "InvoiceNumber": "INV-367790994-1",
@@ -126,8 +127,8 @@
    "SkillLevel": 2
   }
  ],
- "LastActionDate": "2026-11-02T10:57:18.797-05:00",
- "LastActionDateStr": "11/2/2026",
+ "LastActionDate": "2026-12-04T20:48:47.133-05:00",
+ "LastActionDateStr": "12/4/2026",
  "LocationId": 2006964438,
  "Materials": [
   {
@@ -172,8 +173,17 @@
  "Number": "INV-367790994-1",
  "OtherTaxIncluded": false,
  "Others": [],
- "PaidDateStr": "",
- "Payments": [],
+ "PaidDate": "2026-12-04T20:48:46-05:00",
+ "PaidDateStr": "12/4/2026",
+ "Payments": [
+  {
+   "Id": 159938831,
+   "PaidBy": "redacted",
+   "PaymentAmount": 648.86,
+   "PaymentDate": "2026-12-04T20:48:46-05:00",
+   "PaymentNumber": "PAY-367790994"
+  }
+ ],
  "PostedBy": "redacted",
  "PostedDate": "2026-11-02T08:00:22-05:00",
  "PostedDateStr": "11/2/2026",
@@ -183,11 +193,11 @@
  "StarredBy": "redacted",
  "StarredDate": "0001-01-01T00:00:00",
  "StarredDateStr": "1/1/0001",
- "Status": "APPROVED",
- "StatusChangeDate": "2026-11-02T10:57:18.8121093-05:00",
- "StatusChangeDateStr": "11/2/2026",
+ "Status": "PAID",
+ "StatusChangeDate": "2026-12-04T20:48:46-05:00",
+ "StatusChangeDateStr": "12/4/2026",
  "StatusChangeUser": "redacted",
- "StatusChangeUserid": "ProductTeam",
+ "StatusChangeUserid": "",
  "StatusHistoryShort": [],
  "StoredFeatures": [],
  "SubscriberId": 2014917582,
@@ -203,7 +213,7 @@
  "TransferredDateStr": "",
  "TravelTaxIncluded": false,
  "Travels": [],
- "UpdatedDate": "2026-11-02T15:57:18.8071107+00:00",
+ "UpdatedDate": "2026-12-05T01:48:47.1437827+00:00",
  "VendorPayee": {
   "Address1": "redacted",
   "Address2": "redacted",

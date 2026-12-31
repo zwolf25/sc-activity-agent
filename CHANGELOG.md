@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.34.2 - 2026-12-30
+- Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
+- Fixed: once an hour the agent looks for work orders people created by hand (and, with the PM setting on, planned-maintenance work orders). That look took about a minute and held every step due in that minute until it finished. It now runs on the side, so steps run on time.
+- Changed: screen readers now read what the Dismiss, Clear, Previous, Next, Retry and Skip buttons act on. Nothing looks different.
+
 ## v0.34.1 - 2026-12-27
 - Changed: a planned-maintenance (PM) work order with no service window text now uses its scheduled date as the end of the window. A PM work order due in the future starts at a random moment before that date; one already past due starts now. Production's active PM work orders have no window text, so this is the rule that applies to them.
 - Changed: the note under the Dashboard week table said later days are not listed yet. It now says creations are listed through the end of next week and that a listed time can change (0.34.0 started listing them).

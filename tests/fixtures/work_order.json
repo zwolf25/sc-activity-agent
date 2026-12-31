@@ -15,7 +15,7 @@
  "CallerId": 0,
  "Category": "REPAIR",
  "CategoryId": 14349,
- "CheckInDeniedReason": "Cannot check in/out work order in COMPLETED/CONFIRMED status.",
+ "CheckInDeniedReason": "Work order has been invoiced and cannot be changed. Cannot check in/out work order in COMPLETED/CONFIRMED status.",
  "CheckInRange": 10.0,
  "CompletedDate": "2026-11-05T16:25:00Z",
  "CompletedDate_DTO": "2026-11-05T11:25:00-05:00",
@@ -30,10 +30,41 @@
  "ExpirationDate_DTO": "2026-11-06T09:15:49+00:00",
  "HasWorkActivity": true,
  "Id": 369161146,
+ "Invoice": {
+  "FreightTaxIncluded": false,
+  "Id": 181913974,
+  "InvoiceDate": "0001-01-01T00:00:00+00:00",
+  "InvoiceTax": 0.0,
+  "InvoiceTotal": 0.0,
+  "IsDuplicate": false,
+  "IsExists": false,
+  "IsOutsourced": false,
+  "IsStarred": false,
+  "IsTransferred": false,
+  "LaborTaxIncluded": false,
+  "Location": {
+   "AddressTypeId": 0,
+   "Id": 0,
+   "IsInternational": false,
+   "Notes": [],
+   "SubscriberId": 0,
+   "TimeShiftToEST": 0
+  },
+  "MaterialsTaxIncluded": false,
+  "NonTaxableFreight": 0,
+  "NonTaxableLabor": 0,
+  "NonTaxableMaterial": 0,
+  "NonTaxableOther": 0,
+  "NonTaxableTravel": 0,
+  "Number": "INV-369161146-1",
+  "OtherTaxIncluded": false,
+  "StarredDate": "0001-01-01T00:00:00",
+  "TravelTaxIncluded": false
+ },
  "IsCheckInDenied": true,
  "IsEnabledForMobile": true,
  "IsExpired": false,
- "IsInvoiced": false,
+ "IsInvoiced": true,
  "IssueTicketInfo": {
   "Id": 0,
   "SetupId": 0
@@ -60,18 +91,18 @@
  "LocationId": 0,
  "Notes": {
   "Count": {
-   "Own": 0,
-   "Total": 19
+   "Own": 6,
+   "Total": 23
   },
   "Last": {
    "ActionRequired": false,
    "CreatedBy": "redacted",
-   "DateCreated": "2026-11-06T14:31:41.1657702Z",
-   "DateCreated_DTO": "2026-11-06T14:31:41.1657702+00:00",
-   "DocumentId": "59e779ef-6331-4e17-bfd5-b53b632751df",
-   "Id": 3128112309,
-   "NoteData": "Review Provided.",
-   "Number": 19
+   "DateCreated": "2026-11-08T21:52:38.73Z",
+   "DateCreated_DTO": "2026-11-08T21:52:38.73+00:00",
+   "DocumentId": "e2ed55f5-d826-4b25-82c9-4d46ac9f0357",
+   "Id": 3130277771,
+   "NoteData": "Invoice # INV-369161146-1. Invoice Edited: status changed from OPEN to APPROVED by Some User on Nov 8, 2026. Invoice Date: Nov 8, 2026. Invoice Amount: USD 164.82. Comments: Hi, approved. Thank you for the quick turnaround. Thanks.. ",
+   "Number": 23
   },
   "WorkOrderId": 0
  },
@@ -81,6 +112,7 @@
  "OriginalEta_DTO": "2026-11-06T04:15:49-05:00",
  "PostedId": 0,
  "Priority": "Normal",
+ "PriorityId": 7992,
  "ProblemCode": "Minor Painting",
  "Provider": {
   "DoNotDispatch": false,
@@ -108,6 +140,6 @@
  },
  "Trade": "GENERAL MAINTENANCE",
  "TradeId": 112193,
- "UpdatedDate": "2026-11-06T14:31:41.2957908Z",
- "UpdatedDate_DTO": "2026-11-06T09:31:41.2957908-05:00"
+ "UpdatedDate": "2026-11-08T21:52:40.1419209Z",
+ "UpdatedDate_DTO": "2026-11-08T16:52:40.1419209-05:00"
 }
