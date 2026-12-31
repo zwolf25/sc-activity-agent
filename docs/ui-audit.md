@@ -138,3 +138,25 @@ Counts (grep over `app.css` and templates): unchanged; one `h2` per page, no `<a
 ### Still in the backlog
 
 B-143 (keyboard walk of Behavior and Settings, needs a browser), B-139, B-142.
+
+
+## Round 8 (after 0.34.2, 2026-12-31)
+
+First full browser look since round 4. Scratch console over a copy of the SB2 data. Counts (grep): 6 font sizes, 27 hex colors, all `:root` tokens, none in templates, 1 inline `style=` (`demo_cleanup.html`), no `<a><button>` nesting, one `h2` per page, 12 `aria-label`s.
+
+Looked at in light mode at desktop width: Dashboard, Behavior, Locations, Connections, Errors, Settings (Work, System, Alerts, Audit log, Cleanup). Dark mode (`data-theme="dark"`): Alerts, plus the five phone frames below. Phone width (390 px frames): Dashboard, Behavior, Errors, Settings, Connections. Not looked at: setup, reset, restore, updating, demo_cleanup, stage (rarely seen).
+
+Consistent: card and table styling, header and tab styling, banner colors, button classes and spacing match across pages. Dark mode has readable banners, pills and inputs, no light-only colors. B-162 and B-163 ship in 0.35.0 with B-157.
+
+### Found
+
+| Finding | Backlog |
+|---|---|
+| Phone: the left nav becomes a scrolling row, and Errors and Settings sit off-screen with no hint that it scrolls. | B-162, shipped: nav wraps |
+| Phone: the Errors table scrolls sideways inside its card, so Retry, Skip and Close out are off-screen. | B-163, shipped: the Errors table stacks under 720 px (`table.cards`; `.stack` already means the stacked bar) |
+| Phone: Dashboard stat tiles stack one per row, so the first table is several screens down. | B-142 (two across at phone width) |
+
+### Still in the backlog
+
+B-143 (keyboard walk), B-139, B-142 (Dashboard tiles two across on a phone).
+

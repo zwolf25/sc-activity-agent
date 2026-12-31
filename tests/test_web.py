@@ -668,3 +668,12 @@ def test_dashboard_next_week_lists_creates_and_a_behavior_change_that_matters_re
     s.put("create_slots", {"day": {"HQ-NYC": "2099-01-01"}, "due": [{"loc": "HQ-NYC", "at": wed}]})
     c.post("/behavior", data={"wo_per_month": "20", "days": ["0", "1", "2", "3", "4"]})   # same values: nothing to redo
     assert len(s.get("create_slots")["due"]) == 1
+
+
+def test_errors_table_stacks_on_a_phone_and_save_forms_warn_on_unsaved_edits(tmp_path):
+    _, c = client(tmp_path)
+    page = c.get("/errors").text
+    assert '<table class="cards"' in page
+    css = c.get("/static/app.css").text
+    assert "table.cards" in css and "flex-wrap:wrap" in css and "button.dirty" in css
+    assert "beforeunload" in c.get("/static/ui.js").text

@@ -21,3 +21,12 @@ document.querySelectorAll('table[data-page]').forEach(t => {
   draw();
 });
 document.addEventListener('click', e => document.querySelectorAll('details.ms[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+// Unsaved-changes guard: a form with a Save button shows a dot on it after an edit and the browser asks before the page is left.
+let dirty = false;
+document.querySelectorAll('form').forEach(f => {
+  const save = f.querySelector('button.primary'); if (!save) return;
+  const mark = () => { dirty = true; save.classList.add('dirty'); };
+  f.addEventListener('input', mark); f.addEventListener('change', mark);
+  f.addEventListener('submit', () => { dirty = false; });
+});
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });

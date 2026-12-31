@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.35.0 - 2026-12-31
+- Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
+- Added: Behavior and Settings now warn before you leave a page with edits you have not saved. The Save button shows a dot once something changed. Nothing saves by itself.
+- Changed: on a phone the menu wraps onto two rows, so Errors and Settings are no longer hidden off the edge, and each failed step on the Errors page stacks so Retry, Skip and Close out stay on screen.
+
 ## v0.34.2 - 2026-12-30
 - Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
 - Fixed: once an hour the agent looks for work orders people created by hand (and, with the PM setting on, planned-maintenance work orders). That look took about a minute and held every step due in that minute until it finished. It now runs on the side, so steps run on time.
