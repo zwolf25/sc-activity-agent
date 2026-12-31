@@ -96,3 +96,19 @@ def test_migration_6_adds_the_refusal_log_to_a_v5_db(tmp_path):
     s2 = Store(tmp_path)
     assert s2.db.execute("PRAGMA user_version").fetchone()[0] == 6
     assert s2.db.execute("SELECT COUNT(*) FROM refusal_log").fetchone()[0] == 0
+
+
+def test_a_dropped_store_is_freed_without_the_garbage_collector(tmp_path):
+    """A Store and its connections form no reference cycle, so they close the moment the Store goes away. When the collector freed them
+    instead, a pass could run inside another test's lock report and hang the macOS 3.11 CI job (0.34.2)."""
+    import gc
+    import weakref
+    s = Store(tmp_path)
+    s.db.execute("SELECT 1").fetchone()
+    ref = weakref.ref(s)
+    gc.disable()
+    try:
+        del s
+        assert ref() is None
+    finally:
+        gc.enable()

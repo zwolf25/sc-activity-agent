@@ -5,6 +5,7 @@ import sys
 import threading
 import time
 import traceback
+import weakref
 from pathlib import Path
 
 from cryptography.fernet import Fernet
@@ -127,7 +128,8 @@ class Store:
         c = getattr(self._tl, "c", None)
         if c is None:
             c = self._tl.c = sqlite3.connect(self.dir / "agent.db", timeout=TIMEOUT, factory=_Conn, check_same_thread=False)
-            c.report = self.report_lock
+            me = weakref.ref(self)   # weak: the Store holds its connections, so a strong link back is a cycle that only the garbage collector frees
+            c.report = lambda: me() and me().report_lock()
             self._conns[threading.get_ident()] = c
             c.row_factory = sqlite3.Row
             c.execute("PRAGMA foreign_keys=ON")
