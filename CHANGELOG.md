@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.36.0 - 2026-12-31
+- Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
+- Added: the Errors page has a "Refused by ServiceChannel" table that groups refusals by step, user and role set with counts and last seen, so the role that explains a refusal can be found by eye.
+- Changed: on a phone the Dashboard stage tiles sit two across, so the first table is not several screens down.
+- Changed: Demo cleanup is described as a general tool for any demo, training or test environment that fills up with old records, not a one-time job. It stays Production-only on purpose. Nothing about how it runs changed.
+
 ## v0.35.0 - 2026-12-31
 - Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
 - Added: Behavior and Settings now warn before you leave a page with edits you have not saved. The Save button shows a dot once something changed. Nothing saves by itself.

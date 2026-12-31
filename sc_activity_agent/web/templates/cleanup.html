@@ -21,7 +21,7 @@
 <button class="sm">Cancel all</button></form>{% endif %}{% endif %}
 {% if runstate %}<p>{% if runstate.running %}Running: {{ runstate.cancelled + runstate.skipped + runstate.errors|length }} of {{ runstate.total }} done.{% else %}Last run: {{ runstate.cancelled }} cancelled, {{ runstate.skipped }} skipped (changed since the preview), {{ runstate.errors|length }} error(s).{% endif %}</p>
 {% for e in runstate.errors[:5] %}<div class="banner warn">{{ e }}</div>{% endfor %}{% endif %}</div>
-{% if env == 'prod' %}<div class="card"><h3>Demo cleanup</h3><p>A one-time job for a demo environment full of old records: it clears old work orders, proposals and invoices the agent did not create, at all of your Subscriber's locations. It starts with a preview that changes nothing.</p>
+{% if env == 'prod' %}<div class="card"><h3>Demo cleanup</h3><p>For a demo, training or test environment that has filled up with old records: it clears old work orders, proposals and invoices the agent did not create, at all of your Subscriber's locations. It starts with a preview that changes nothing.</p>
 <a class="btn" href="/demo-cleanup">Demo cleanup...</a></div>{% endif %}
 <h3>Work orders the agent created</h3>
 <div class="card tbl"><table data-page="10"><caption class="sr">Idle work orders</caption><thead><tr><th>WO</th><th>Created</th><th>Location</th><th>Trade</th><th>State</th><th></th></tr></thead><tbody>

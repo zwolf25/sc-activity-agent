@@ -9,4 +9,8 @@
 {% if create_errors %}<div class="card tbl"><h3>Work order creation errors (last 3 days)</h3><table data-page="20"><caption class="sr">Work order creation errors</caption><thead><tr><th>Time</th><th>Location</th><th>Error</th></tr></thead><tbody>
 {% for e in create_errors %}<tr><td class="mono">{{ e.when }}</td><td>{{ e.location }}</td><td>{{ e.error }}{% if e.hint %}<br><small>{{ e.hint }}</small>{% endif %}</td></tr>{% endfor %}</tbody></table>
 <small><a href="/audit?failed=1">See failed calls in the audit log.</a> A failed create is skipped, never retried, because SC leaves a VOID shell WO behind.</small>
-<form method="post" action="/errors/clear-create"><button class="sm" aria-label="Clear work order creation errors">Clear</button></form></div>{% endif %}{% endblock %}
+<form method="post" action="/errors/clear-create"><button class="sm" aria-label="Clear work order creation errors">Clear</button></form></div>{% endif %}
+{% if refusals %}<div class="card tbl"><h3>Refused by ServiceChannel</h3><table class="cards" data-page="20"><caption class="sr">Refusals by step, user and role set</caption><thead><tr><th>Step</th><th>User</th><th>Role ids</th><th>Account Payable Manager</th><th>Count</th><th>Last seen</th><th>HTTP</th></tr></thead><tbody>
+{% for r in refusals %}<tr><td>{{ r.kind.replace('_', ' ') }}</td><td>{{ r.username }}</td><td class="mono">{{ r.roles }}</td><td>{{ 'yes' if r.apm else 'no' }}</td><td>{{ r.n }}</td><td>{{ r.when }}</td><td class="mono">{{ r.http or '' }}</td></tr>{% endfor %}</tbody></table>
+<small>Every refusal since 0.29.0, kept for good. Look for a role id that every accepted user has and every refused user lacks (B-129).</small></div>{% endif %}
+{% endblock %}

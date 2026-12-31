@@ -146,7 +146,7 @@ First full browser look since round 4. Scratch console over a copy of the SB2 da
 
 Looked at in light mode at desktop width: Dashboard, Behavior, Locations, Connections, Errors, Settings (Work, System, Alerts, Audit log, Cleanup). Dark mode (`data-theme="dark"`): Alerts, plus the five phone frames below. Phone width (390 px frames): Dashboard, Behavior, Errors, Settings, Connections. Not looked at: setup, reset, restore, updating, demo_cleanup, stage (rarely seen).
 
-Consistent: card and table styling, header and tab styling, banner colors, button classes and spacing match across pages. Dark mode has readable banners, pills and inputs, no light-only colors. B-162 and B-163 ship in 0.35.0 with B-157.
+Consistent: card and table styling, header and tab styling, banner colors, button classes and spacing match across pages. Dark mode has readable banners, pills and inputs, no light-only colors. B-162 and B-163 shipped in 0.35.0 with B-157; the Dashboard tiles fix (B-142) ships next.
 
 ### Found
 
@@ -154,9 +154,9 @@ Consistent: card and table styling, header and tab styling, banner colors, butto
 |---|---|
 | Phone: the left nav becomes a scrolling row, and Errors and Settings sit off-screen with no hint that it scrolls. | B-162, shipped: nav wraps |
 | Phone: the Errors table scrolls sideways inside its card, so Retry, Skip and Close out are off-screen. | B-163, shipped: the Errors table stacks under 720 px (`table.cards`; `.stack` already means the stacked bar) |
-| Phone: Dashboard stat tiles stack one per row, so the first table is several screens down. | B-142 (two across at phone width) |
+| Phone: Dashboard stat tiles stack one per row, so the first table is several screens down. | B-142, shipped next: `.grid3` two across at 720 px and below |
 
 ### Still in the backlog
 
-B-143 (keyboard walk), B-139, B-142 (Dashboard tiles two across on a phone).
+B-143 (keyboard walk), B-139.
 

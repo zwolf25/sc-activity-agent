@@ -1,4 +1,5 @@
 """Errors page and the step and WO actions on it (B-133, split out of app.py)."""
+import json
 import re
 import time
 from zoneinfo import ZoneInfo
@@ -32,7 +33,10 @@ def register(app, store, db, page, stamp):
         rows = db.execute("SELECT s.*, w.sc_id, (SELECT COUNT(*) FROM steps x WHERE x.wo_id=s.wo_id AND x.seq>s.seq AND x.state='pending') waiting "
                           "FROM steps s JOIN work_orders w ON w.id=s.wo_id WHERE s.state='failed' ORDER BY s.due_at").fetchall()
         tz = ZoneInfo(store.get("tz", "America/New_York"))
-        return page(request, "errors", groups=error_groups(rows, tz, stamp), create_errors=[dict(e, hint=hint(e["error"]), when=stamp(e["at"], tz))
+        refusals = [dict(r, roles=", ".join(str(x) for x in json.loads(r["roles"] or "null") or []) or "none known", when=stamp(r["last"], tz))
+                    for r in db.execute("SELECT kind, username, roles, apm, COUNT(*) n, MAX(at) last, MAX(http) http FROM refusal_log "
+                                        "GROUP BY kind, username, roles, apm ORDER BY last DESC LIMIT 50")]
+        return page(request, "errors", refusals=refusals, groups=error_groups(rows, tz, stamp), create_errors=[dict(e, hint=hint(e["error"]), when=stamp(e["at"], tz))
                                                     for e in store.get("create_errors", [])[::-1] if time.time() - e["at"] < 3 * 86400])
 
     @app.post("/errors/clear-create")

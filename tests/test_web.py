@@ -677,3 +677,15 @@ def test_errors_table_stacks_on_a_phone_and_save_forms_warn_on_unsaved_edits(tmp
     css = c.get("/static/app.css").text
     assert "table.cards" in css and "flex-wrap:wrap" in css and "button.dirty" in css
     assert "beforeunload" in c.get("/static/ui.js").text
+
+
+def test_errors_page_lists_refusals_by_step_user_and_roles_and_dashboard_tiles_pair_on_a_phone(tmp_path):
+    s, c = client(tmp_path)
+    assert "Refused by ServiceChannel" not in c.get("/errors").text
+    for at in (100.0, 200.0):
+        s.db.execute("INSERT INTO refusal_log(at, sc_wo, kind, user_id, username, roles, apm, http, detail) VALUES(?,?,?,?,?,?,?,?,?)",
+                     (at, 1, "no_charge", 1, "jhef123", "[3, 9]", 0, 400, "921"))
+    s.db.commit()
+    t = c.get("/errors").text
+    assert "Refused by ServiceChannel" in t and "jhef123" in t and "3, 9" in t and "<td>2</td>" in t   # two rows, one group
+    assert ".grid3{grid-template-columns:repeat(2,1fr)}" in c.get("/static/app.css").text

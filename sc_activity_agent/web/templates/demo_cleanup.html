@@ -5,7 +5,7 @@
 <div class="banner warn"><b>Changes in ServiceChannel cannot be undone.</b> There is no delete: records stay in search and history.</div>
 {% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
 <div class="card"><h2>Demo cleanup</h2>
-<p>A one-time job that clears old records the agent did not create, at <b>all</b> of your Subscriber's locations.</p>
+<p>Clears old records the agent did not create, at <b>all</b> of your Subscriber's locations. Run it when a demo or training environment has filled up; it works through one frozen list over as many nights as it needs.</p>
 <details {{ 'open' if not c.total }}><summary>What it changes, side effects and what it skips</summary>
 <ul><li>Open proposals and invoices are rejected.</li><li>Open, in-progress and on-hold work orders are cancelled.</li><li>Completed work orders waiting on a step are confirmed.</li><li>Approved, paid and closed records are not touched.</li>
 <li><b>Side effect:</b> ServiceChannel dates a cancelled work order's completion on the day you cancel it and sets its NTE to 0, so dashboards can show a spike. Confirming a work order with a compliance hold or no sub-status also moves its completion date to today.</li>
