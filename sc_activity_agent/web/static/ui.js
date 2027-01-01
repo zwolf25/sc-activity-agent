@@ -30,3 +30,9 @@ document.querySelectorAll('form').forEach(f => {
   f.addEventListener('submit', () => { dirty = false; });
 });
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+// B-143: a settings row names its control after the row title (the first line of the left cell), so a screen reader says
+// "Catch cancellations early, checkbox" and not just "checkbox". Rows whose control already has a label or aria-label are left alone.
+document.querySelectorAll('.sl').forEach(row => {
+  const title = row.firstElementChild && row.firstElementChild.firstChild && row.firstElementChild.firstChild.textContent.trim();
+  if (title) row.querySelectorAll('input:not([type=hidden]),select').forEach(i => { if (!i.getAttribute('aria-label') && !(i.labels && i.labels.length)) i.setAttribute('aria-label', title); });
+});

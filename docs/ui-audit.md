@@ -15,6 +15,19 @@ Check every page (Dashboard, Behavior, Locations, Connections, Audit log, Errors
 7. Accessibility: focus ring, `aria-current`, roles, color never the only signal, keyboard order.
 8. Dead or duplicated CSS and inline styles.
 
+## Audit 2026-12-31 round 9 (agent 0.37.0)
+
+Method: the new Dashboard panel in the browser on a scratch copy of SB2 data (dark mode at 1568 px, light mode and a 390 px iframe), a real Tab walk of Behavior, and a script over Behavior, Settings, Alerts and System that lists every control without an accessible name. Counts: unchanged apart from the new `.attn` and `.gaps` rules (no new font size, hex color or inline style).
+
+| Finding | Where it went |
+|---|---|
+| The Dashboard alert area was busy: pill strip, network banner, pause banner, one banner per offline gap and a "Dismiss all" row. | Shipped in 0.37.0 (B-152): one Needs attention card, three rows and "N more", gap notices as one collapsed line. Three mockups compared; Zac chose the single card. No horizontal scroll at 390 px; rows wrap with the link under the sentence. |
+| 39 sliders on Behavior and the checkboxes in the Settings rows had no accessible name. | Shipped (B-143): `ui.js` names each control after its row title. 0 of 49 Behavior controls unnamed afterwards. Needs JavaScript; a server-side label would be sturdier if a screen-reader user reports a gap. |
+| Telegram token field had only a placeholder. | Shipped: `aria-label`. |
+| Tab walk on Behavior: focus outline 2 px, visible, scrolls into view, order follows the page. | No change. |
+
+Not looked at this round: Connections, Locations, Audit and Stage in light mode.
+
 ## Audit 2026-12-27 round 5 (agent 0.34.0)
 
 Method: grep counts, then the Behavior page in the browser on a scratch SB2 instance (dark mode, 1913 px wide, and a 390 px iframe). Other pages were not looked at this round; B-142 (dark mode and phone width page by page) stays open, and Dashboard, Settings, Connections, Locations, Errors and Audit are due a look next release.

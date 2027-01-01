@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.37.0 - 2026-12-31
+- Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
+- Added: the Dashboard has a "Needs attention" panel. It lists failed steps, a blocked check-in, a pause and who caused it, ServiceChannel being unreachable, a daily limit close to its cap, a burst of refusals and locations with unseeded assets. Each row is one sentence with one link to the page that fixes it, and the worst three show first with the rest behind "N more". Hide a row and it stays hidden until something new happens, such as another failed step. When nothing needs attention the panel is not shown.
+- Changed: on the Dashboard the network-down and pause notices are rows in that panel instead of page banners. Other pages keep their banners.
+- Changed: the offline-period notices on the Dashboard are one collapsed line ("2 offline periods (Dec 8, Dec 20): 222 steps moved forward") that opens to the details and one Dismiss button.
+- Changed: sliders and checkboxes on Behavior and Settings have names a screen reader reads out, and the Telegram token field has a label.
+
 ## v0.36.0 - 2026-12-31
 - Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
 - Added: the Errors page has a "Refused by ServiceChannel" table that groups refusals by step, user and role set with counts and last seen, so the role that explains a refusal can be found by eye.

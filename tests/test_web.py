@@ -1,4 +1,5 @@
 import json
+import time
 import pytest
 from fastapi.testclient import TestClient
 
@@ -245,8 +246,9 @@ def test_offline_notice_is_readable_and_can_be_dismissed(tmp_path):
     s.put("gaps", [{"start": 1793068087, "end": 1793069068, "policy": "shift", "steps": 0, "undo": [], "acked": False}])
     text = c.get("/dashboard").text
     assert "1793068087" not in text and "16 min" in text and "No scheduled steps were affected" in text
-    c.post("/gap/0/dismiss", follow_redirects=False)
-    assert "was not running" not in c.get("/dashboard").text
+    assert "1 offline period (" in text and "no scheduled steps affected" in text and '<form class="banner warn"' not in text   # one collapsed line, not a banner
+    c.post("/gap/dismiss-all", follow_redirects=False)
+    assert "was not running" not in c.get("/dashboard").text and "offline period" not in c.get("/dashboard").text
 
 
 def test_add_many_locations_from_ticks_and_pasted_ids(tmp_path):
@@ -411,7 +413,7 @@ def test_errors_row_counts_the_steps_waiting_behind_it_and_the_banner_shows_a_ne
     c = TestClient(create_app(s))
     assert "3 later steps waiting" in c.get("/errors").text and "Network is down" not in c.get("/dashboard").text
     s.put("net_down", 1_761_220_800)
-    assert "Network is down since" in c.get("/dashboard").text
+    assert "ServiceChannel has been unreachable since" in c.get("/dashboard").text and "Network is down since" in c.get("/errors").text
 
 
 def test_factory_reset_needs_confirmation_and_clears(tmp_path):
@@ -676,7 +678,7 @@ def test_errors_table_stacks_on_a_phone_and_save_forms_warn_on_unsaved_edits(tmp
     assert '<table class="cards"' in page
     css = c.get("/static/app.css").text
     assert "table.cards" in css and "flex-wrap:wrap" in css and "button.dirty" in css
-    assert "beforeunload" in c.get("/static/ui.js").text
+    assert "beforeunload" in c.get("/static/ui.js").text and "B-143" in c.get("/static/ui.js").text   # settings rows name their controls
 
 
 def test_errors_page_lists_refusals_by_step_user_and_roles_and_dashboard_tiles_pair_on_a_phone(tmp_path):
@@ -689,3 +691,27 @@ def test_errors_page_lists_refusals_by_step_user_and_roles_and_dashboard_tiles_p
     t = c.get("/errors").text
     assert "Refused by ServiceChannel" in t and "jhef123" in t and "3, 9" in t and "<td>2</td>" in t   # two rows, one group
     assert ".grid3{grid-template-columns:repeat(2,1fr)}" in c.get("/static/app.css").text
+
+
+def test_b152_needs_attention_chips_link_hide_and_return_when_something_new_happens(tmp_path):
+    import re
+    from sc_activity_agent.engine import add_plan
+    s, c = client(tmp_path)
+    assert "Needs attention" not in c.get("/dashboard").text   # healthy: the panel is absent, not a "nothing" line
+    add_plan(s, "HQ", "HVAC", 111111, [{"kind": "invoice", "due_at": 1.0, "payload": {}}], {}, 1.0)
+    s.db.execute("UPDATE steps SET state='failed', error='boom'"); s.db.commit()
+    s.put("paused_at", 5.0); s.put("pause_why", {"by": "Telegram", "at": 5.0}); s.put("net_down", 7.0)
+    t = c.get("/dashboard").text
+    assert "1 failed step" in t and ">View errors</a>" in t and "Paused by Telegram" in t and "ServiceChannel has been unreachable since" in t
+    assert "Network is down since" not in t and "<span>Paused by" not in t   # the dashboard shows these in the panel, not as page banners
+    assert "Network is down since" in c.get("/errors").text   # other pages keep the banner
+    c.post("/attention/dismiss", data={"key": "failed", "sig": re.search(r'name="sig" value="(\d+:\d+)"', t).group(1)})
+    t = c.get("/dashboard").text
+    assert "1 failed step" not in t and "Paused by Telegram" in t   # only that chip is hidden
+    add_plan(s, "HQ", "HVAC", 222222, [{"kind": "invoice", "due_at": 1.0, "payload": {}}], {}, 1.0)
+    s.db.execute("UPDATE steps SET state='failed', error='boom'"); s.db.commit()
+    assert "2 failed steps" in c.get("/dashboard").text   # a new failure changes the signature, so the chip is back
+    for i in range(3):
+        s.db.execute("INSERT INTO refusal_log(at, sc_wo, kind) VALUES(?,?,?)", (time.time(), i, "no_charge"))
+    s.db.commit()
+    assert "3 refusals in the last day" in c.get("/dashboard").text

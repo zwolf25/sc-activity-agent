@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% block body %}
-{% for b in blocked %}<div class="banner warn">Check-in is blocked for {{ b }} (error 804). ServiceChannel support must enable check-in/out for the pair. <a href="/setup">Get the request text</a></div>{% endfor %}
-{% for g in gaps %}<form class="banner warn" method="post" action="/gap/{{ g.i }}/dismiss">{{ g.text }} <button aria-label="Dismiss notice: {{ g.text }}">Dismiss</button></form>{% endfor %}
-{% if gaps|length > 1 %}<form method="post" action="/gap/dismiss-all"><button>Dismiss all {{ gaps|length }} offline notices</button></form>{% endif %}
+{% macro arow(c) %}<li class="{{ 'bad' if c.bad else 'warn' }}"><span class="d" aria-hidden="true"></span><span class="t">{{ c.label }}</span><a href="{{ c.link }}">{{ c.action }}</a><form method="post" action="/attention/dismiss"><input type="hidden" name="key" value="{{ c.key }}"><input type="hidden" name="sig" value="{{ c.sig }}"><button class="sm" aria-label="Hide for now: {{ c.label }}">Hide</button></form></li>{% endmacro %}
+{% if attention %}<section class="card attn" aria-label="Needs attention"><h3>Needs attention · {{ attention|length }}</h3><ul>{% for c in attention[:3] %}{{ arow(c) }}{% endfor %}</ul>
+{% if attention|length > 3 %}<details><summary>{{ attention|length - 3 }} more</summary><ul>{% for c in attention[3:] %}{{ arow(c) }}{% endfor %}</ul></details>{% endif %}</section>{% endif %}
+{% if gap_line %}<details class="gaps"><summary>{{ gap_line }}</summary>{% for g in gaps %}<p>{{ g.text }}</p>{% endfor %}<form method="post" action="/gap/dismiss-all"><button class="sm">Dismiss {{ 'all' if gaps|length > 1 }}</button></form></details>{% endif %}
 {% set todo = setup|selectattr(4)|rejectattr(1)|list %}{% if todo %}<div class="banner warn">Setup is not finished. Next: {{ todo[0][0] }}. <a href="/setup">See the checklist</a>.</div>{% endif %}
 <div class="grid3">{% for s, n in stages.items() %}<a class="card stat" href="/stage?s={{ s|urlencode }}" title="List the work orders in this stage"><span class="n">{{ n }}</span><span class="l">{{ s }}</span></a>{% endfor %}</div>
 <div class="card tbl"><div class="row"><h3>{{ 'Next week' if w == 'next' else 'This week' }} <small class="mono">{{ span }}</small></h3>

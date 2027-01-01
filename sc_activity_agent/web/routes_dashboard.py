@@ -3,11 +3,12 @@ import json
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from fastapi import Query, Request
+from fastapi import Form, Query, Request
 from fastapi.responses import RedirectResponse
 
 from .. import status
 from .app import STAMP
+from .attention import chips
 
 
 def gap_text(g, z):
@@ -18,6 +19,16 @@ def gap_text(g, z):
     fmt = STAMP
     moved = f"{g['steps']} scheduled steps were moved forward to make up for it." if g["steps"] else "No scheduled steps were affected."
     return f"The agent was not running from {a.strftime(fmt)} to {b.strftime(fmt)} ({span}), for example while the computer slept or the app was updated. {moved}"
+
+
+def gap_line(gaps, z):
+    """One collapsed line for all unread offline periods: when they were and how many steps moved."""
+    g = [x for x in gaps if not x["acked"]]
+    if not g:
+        return ""
+    days = ", ".join(datetime.fromtimestamp(x["start"], z).strftime("%b %-d") for x in g[:3]) + (f" and {len(g) - 3} more" if len(g) > 3 else "")
+    moved = sum(x["steps"] for x in g)
+    return f"{len(g)} offline period{'s' if len(g) > 1 else ''} ({days}): " + (f"{moved} steps moved forward" if moved else "no scheduled steps affected")
 
 
 def register(app, store, db, page, stamp, pair_status):
@@ -42,9 +53,16 @@ def register(app, store, db, page, stamp, pair_status):
         z = ZoneInfo(tz)
         links = {w["sc_id"]: status.link_text(json.loads(w["ctx"])) for w in db.execute(f"SELECT sc_id, ctx FROM work_orders WHERE sc_id IN ({','.join('?' * len(rows))})", [r["sc_id"] for r in rows])} if rows else {}
         week = [dict(r, link=links.get(r["sc_id"], ""), when=stamp(r["due_at"], z), detail="Trade and issue are picked at creation" if r["kind"] == "create_wo" else status.detail(r["kind"], json.loads(r["payload"]))) for r in rows]
+        blocked = [p["name"] for p in pair_status() if p["state"] == "blocked"]
         return page(request, "dashboard", stages=status.by_stage(db), week=week, total=total, pages=pages, cur=cur, w=w, span=f"{shown:%b %d} to {shown + timedelta(days=6):%b %d}", hide_done=bool(hide_done), hide_skipped=bool(hide_skipped),
                     gaps=[dict(g, i=i, text=gap_text(g, z)) for i, g in enumerate(store.get("gaps", [])) if not g["acked"]],
-                    blocked=[p["name"] for p in pair_status() if p["state"] == "blocked"])
+                    blocked=blocked, attention=chips(store, db, blocked, lambda t: stamp(t, z)), gap_line=gap_line(store.get("gaps", []), z))
+
+    @app.post("/attention/dismiss")
+    def dismiss_attention(key: str = Form(), sig: str = Form()):
+        seen = store.get("attention_seen") or {}
+        store.put("attention_seen", {**seen, key: sig})   # shows again as soon as the signature changes
+        return RedirectResponse("/dashboard", 303)
 
     @app.post("/gap/dismiss-all")
     def dismiss_all_gaps():
