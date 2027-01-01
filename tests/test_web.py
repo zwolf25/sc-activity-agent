@@ -247,6 +247,8 @@ def test_offline_notice_is_readable_and_can_be_dismissed(tmp_path):
     text = c.get("/dashboard").text
     assert "1793068087" not in text and "16 min" in text and "No scheduled steps were affected" in text
     assert "1 offline period (" in text and "no scheduled steps affected" in text and '<form class="banner warn"' not in text   # one collapsed line, not a banner
+    s.put("gaps", [{"start": 1793068087 + i * 86400, "end": 1793069068 + i * 86400, "policy": "shift", "steps": 1, "undo": [], "acked": False} for i in range(5)])
+    assert "5 offline periods (" in c.get("/dashboard").text and " and 2 more): 5 steps moved forward" in c.get("/dashboard").text
     c.post("/gap/dismiss-all", follow_redirects=False)
     assert "was not running" not in c.get("/dashboard").text and "offline period" not in c.get("/dashboard").text
 
