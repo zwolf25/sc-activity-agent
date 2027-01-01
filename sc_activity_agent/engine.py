@@ -6,7 +6,7 @@ import time
 from zoneinfo import ZoneInfo
 
 from .alerts import Alerts
-from .client import Later, Park, ScError, Skip, describe, is_network
+from .client import Later, Park, ScError, Skip, describe, is_network, login_rejected
 
 MERGE_SECONDS = 1800  # a new gap starting this soon after an unread one extends it
 GAP_SECONDS = 600  # silence longer than this between ticks is a gap (sleep, shutdown, crash)
@@ -212,7 +212,7 @@ class Engine:
                         break
                     continue
                 self._net_ok(now)   # an answer from ServiceChannel, even a refusal, means the network works
-                n = MAX_ATTEMPTS if isinstance(e, Park) or refrigerant_hold(e) or over_limit(e) else st["attempts"] + 1   # retrying cannot clear it
+                n = MAX_ATTEMPTS if isinstance(e, Park) or refrigerant_hold(e) or over_limit(e) or login_rejected(e) else st["attempts"] + 1   # retrying cannot clear it (B-151: a rejected login waits for a new password)
                 if n >= MAX_ATTEMPTS and self.rotate and user_bound(e) and self.rotate(wo, st):
                     self.store.db.execute("UPDATE steps SET attempts=0, error=?, due_at=? WHERE id=?", (f"{describe(e)} (switching to another user after {n} failures)", now, st["id"]))
                     out.append((st["id"], "switch"))

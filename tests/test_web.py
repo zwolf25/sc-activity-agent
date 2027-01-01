@@ -158,7 +158,8 @@ def test_dashboard_this_week_paginates_and_hides_done(tmp_path):
         s.db.execute("INSERT INTO steps(wo_id,seq,kind,due_at,state) VALUES(1,?,?,?,?)", (i, "prov_note", wed + i, "done" if i < 3 else "pending"))
     s.db.commit()
     p1, p2 = c.get("/dashboard?f=1").text, c.get("/dashboard?page=2&f=1").text   # f=1: filter form submitted, nothing hidden
-    assert "This week" in p1 and "Page 1 of 2" in p1 and p1.count("prov note") == 10 and p2.count("prov note") == 2
+    assert "This week" in p1 and "Page 1 of 2 (12 rows)" in p1 and p1.count("prov note") == 10 and p2.count("prov note") == 2
+    assert p1.count("disabled aria-label=\"Previous page\"") == 1 and "disabled aria-label=\"Next page\"" not in p1 and p2.count("disabled aria-label=\"Next page\"") == 1   # same look as the browser pager: both buttons, the end one greyed
     assert "API calls in the last hour" not in p1
     s.db.execute("INSERT INTO steps(wo_id,seq,kind,due_at,state) VALUES(1,99,'sub_note',?, 'skipped')", (wed,))
     s.db.commit()
@@ -717,3 +718,10 @@ def test_b152_needs_attention_chips_link_hide_and_return_when_something_new_happ
         s.db.execute("INSERT INTO refusal_log(at, sc_wo, kind) VALUES(?,?,?)", (time.time(), i, "no_charge"))
     s.db.commit()
     assert "3 refusals in the last day" in c.get("/dashboard").text
+
+
+def test_b151_dead_login_is_a_red_row_that_links_to_connections(tmp_path):
+    s, c = client(tmp_path)
+    s.put("login_health", {"sub": {"since": 5.0, "why": "Username or password rejected"}})
+    t = c.get("/dashboard").text
+    assert "ServiceChannel rejects the login for sub" in t and 'href="/connections"' in t and 'class="bad"' in t

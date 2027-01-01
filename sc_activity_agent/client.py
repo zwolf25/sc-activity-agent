@@ -43,6 +43,14 @@ class Later(Exception):
     """The running step was moved to a later time (the WO's scheduled date changed). It stays pending and is not counted as an attempt."""
 
 
+LOGIN_HOLD = 3600   # B-151: after a rejected login the same username and password is not tried again for this long
+
+
+def login_rejected(e):
+    """The token endpoint refused the username or password (HTTP 400, checked on SB2). Retrying cannot clear it; only a new password can."""
+    return isinstance(e, ScError) and e.path == "token" and e.status == 400
+
+
 class ScError(Exception):
     def __init__(self, status, body, path=""):
         super().__init__(f"{status} {path}: {str(body)[:300]}")
@@ -84,6 +92,7 @@ class ScApp:
         self.limiter, self.store, self.role = RateLimiter(per_min), store, role
         self.transport = transport or self._http
         self.tokens = {}  # username -> (token, expires_at)
+        self.rejected = {}  # (username, password) -> (until, error): a dead login is not hammered by every step and piece
         self.paused = lambda: False  # engine sets this; writes are refused while true
 
     @staticmethod
@@ -104,6 +113,9 @@ class ScApp:
         tok = self.tokens.get(username)
         if tok and tok[1] > time.time():
             return tok[0]
+        held = self.rejected.get((username, password))
+        if held and held[0] > time.time():
+            raise held[1]
         basic = base64.b64encode(f"{self.client_id}:{self.client_secret}".encode()).decode()
         body = urllib.parse.urlencode({"grant_type": "password", "username": username, "password": password})
         status, text = self.transport("POST", self.token_url, {
@@ -111,7 +123,9 @@ class ScApp:
         if status in (301, 302):
             raise ScError(status, "Client ID or secret rejected (redirected to login page)", "token")
         if status == 400:
-            raise ScError(status, "Username or password rejected", "token")
+            err = ScError(status, "Username or password rejected", "token")
+            self.rejected[(username, password)] = (time.time() + LOGIN_HOLD, err)
+            raise err
         if status != 200:
             raise ScError(status, text, "token")
         j = json.loads(text)

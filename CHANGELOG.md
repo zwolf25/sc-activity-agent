@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.38.0 - 2026-12-31
+- Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
+- Added: once a day the agent checks that each Subscriber and Provider login still works. If ServiceChannel rejects one (wrong or changed password), you get one alert naming the user, a red row in Needs attention that links to Connections, and a "login_check" line on the Audit page. It clears by itself when the login works again.
+- Changed: a step whose login ServiceChannel rejects now fails at once instead of trying three times, and the same login is not tried again for an hour. Save a new password and it is tried straight away. The Errors page offers Retry as before.
+- Changed: the Dashboard page buttons look like the ones on the other tables ("Page 1 of 2 (12 rows)", Previous and Next).
+- Fixed: nothing user-visible; a new test stops date formats that Windows rejects from coming back.
+
 ## v0.37.0 - 2026-12-31
 - Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
 - Added: the Dashboard has a "Needs attention" panel. It lists failed steps, a blocked check-in, a pause and who caused it, ServiceChannel being unreachable, a daily limit close to its cap, a burst of refusals and locations with unseeded assets. Each row is one sentence with one link to the page that fixes it, and the worst three show first with the rest behind "N more". Hide a row and it stays hidden until something new happens, such as another failed step. When nothing needs attention the panel is not shown.

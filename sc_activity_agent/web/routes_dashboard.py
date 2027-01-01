@@ -26,7 +26,7 @@ def gap_line(gaps, z):
     g = [x for x in gaps if not x["acked"]]
     if not g:
         return ""
-    days = ", ".join(f"{d:%b} {d.day}" for d in (datetime.fromtimestamp(x["start"], z) for x in g[:3])) + (f" and {len(g) - 3} more" if len(g) > 3 else "")   # no %-d: Windows strftime rejects it
+    days = ", ".join(f"{d:%b} {d.day}" for d in (datetime.fromtimestamp(x["start"], z) for x in g[:3])) + (f" and {len(g) - 3} more" if len(g) > 3 else "")   # day without a leading zero: strftime has no portable code for it (see test_no_strftime_codes_that_windows_rejects)
     moved = sum(x["steps"] for x in g)
     return f"{len(g)} offline period{'s' if len(g) > 1 else ''} ({days}): " + (f"{moved} steps moved forward" if moved else "no scheduled steps affected")
 

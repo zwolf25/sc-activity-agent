@@ -211,3 +211,14 @@ def test_a_refusal_from_servicechannel_is_not_a_network_fault(tmp_path):
     plan_end = [plan[-1]["due_at"] + 10]
     e.tick()
     assert e.net_down is None and s.db.execute("SELECT attempts FROM steps WHERE seq=0").fetchone()[0] == 1
+
+
+def test_b151_step_with_a_rejected_login_fails_at_once_and_is_not_retried(tmp_path):
+    def dead(*a):
+        raise ScError(400, "Username or password rejected", "token")
+    t = [NOW]
+    s, e, plan = setup(tmp_path, {p["kind"]: dead for p in planner.build_plan(random.Random(5), NOW, {})}, lambda: t[0])
+    first = s.db.execute("SELECT id FROM steps WHERE seq=0").fetchone()[0]
+    t[0] = plan[0]["due_at"] + 10
+    assert [o for o in e.tick() if o[0] == first] == [(first, "failed")]
+    assert s.db.execute("SELECT state, attempts FROM steps WHERE id=?", (first,)).fetchone()[:] == ("failed", 3)

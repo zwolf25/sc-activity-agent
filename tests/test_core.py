@@ -387,3 +387,27 @@ def test_b83_a_problem_with_no_category_id_is_kept_and_created_by_category_name(
     body = generator.payload(bare[0], {"subscriber_id": 1, "id": 2, "store_id": "S"}, 3, 4, now, now)
     assert "CategoryId" not in body and body["Category"] == bare[0]["category"]
     assert generator.payload({**bare[0], "category_id": 14349}, {"subscriber_id": 1, "id": 2, "store_id": "S"}, 3, 4, now, now)["CategoryId"] == 14349
+
+
+def test_b151_rejected_login_is_not_tried_again_until_the_password_changes():
+    tr, calls = fake([(400, "Object reference not set to an instance of an object.")])
+    app = ScApp("sb2", "id", "sec", transport=tr)
+    for _ in range(3):
+        with pytest.raises(ScError, match="rejected"):
+            app.token("u", "old")
+    assert len(calls) == 1   # the hold answers the two later tries without a request
+    tr2, calls2 = fake([(400, "x"), (200, '{"access_token": "t", "expires_in": 600}')])
+    app = ScApp("sb2", "id", "sec", transport=tr2)
+    with pytest.raises(ScError):
+        app.token("u", "old")
+    assert app.token("u", "new") == "t" and len(calls2) == 2   # a new password is tried at once
+
+
+def test_no_strftime_codes_that_windows_rejects():
+    """0.37.0 shipped `%-d` (no leading zero), fine on macOS and Linux and a ValueError on Windows; only CI on Windows saw it. `%-d`, `%e` and `%#d` are not portable."""
+    import pathlib
+    import re
+    root = pathlib.Path(__file__).resolve().parent.parent / "sc_activity_agent"
+    bad = re.compile(r"%[-#][a-zA-Z]|strftime\([^)]*%e")
+    hits = [f"{p.relative_to(root)}:{n}" for p in [*root.rglob("*.py"), *root.rglob("*.html")] for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if bad.search(line)]
+    assert not hits, f"not portable to Windows, use f\"{{d:%b}} {{d.day}}\": {hits}"

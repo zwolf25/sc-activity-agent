@@ -16,6 +16,10 @@ def chips(store, db, blocked, when=str):
         out.append(dict(key="failed", label=f"{n} failed step{'s' if n > 1 else ''}", link="/errors", action="View errors", sig=f"{n}:{last}", bad=True))
     if blocked:
         out.append(dict(key="blocked", label=f"Check-in is blocked for {', '.join(blocked)} (error 804)", link="/setup", action="Get the request text", sig=",".join(blocked), bad=True))
+    dead = sorted((store.get("login_health") or {}).items())
+    if dead:
+        out.append(dict(key="login", label=f"ServiceChannel rejects the login for {', '.join(n for n, _ in dead)}", link="/connections", action="Open Connections",
+                        sig=",".join(f"{n}:{v['since']}" for n, v in dead), bad=True))
     if store.get("paused_at") is not None and not store.get("cap_hit"):   # a daily-limit pause keeps its own page banner and the limit row
         why = store.get("pause_why") or {}
         out.append(dict(key="paused", label=f"Paused by {why.get('by', 'someone')}, {when(why.get('at') or store.get('paused_at'))}", link="/settings", action="Open Settings", sig=str(why.get("at") or store.get("paused_at")), bad=False))

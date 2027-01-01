@@ -15,6 +15,21 @@ Check every page (Dashboard, Behavior, Locations, Connections, Audit log, Errors
 7. Accessibility: focus ring, `aria-current`, roles, color never the only signal, keyboard order.
 8. Dead or duplicated CSS and inline styles.
 
+## Audit 2026-12-31 round 10 (agent 0.38.0)
+
+Method: grep counts, then a scratch console from a copy of SB2 data. A script loaded the 11 pages (Dashboard, Stage, Behavior, Locations, Connections, Errors, Audit, Setup, Settings, Alerts, System) in a 390 px iframe in light and dark mode and measured `scrollWidth` and every control under 24 px. Connections, Locations and Stage were looked at in light mode at desktop width.
+
+Counts, unchanged from round 9: six font sizes (11, 12, 13, 14, 18, 26 px), one inline `style=` (Demo cleanup), no `<a><button>` nesting, no undefined classes, 15 `aria-label` in templates (was 6 at round 5). Every hex color sits in the two token blocks at the top of `app.css` (the one template hit is an HTML entity); round 9's 27 was a different counting method, not a drift.
+
+| Finding | Where it went |
+|---|---|
+| No horizontal overflow on any of the 11 pages at 390 px, light or dark (`scrollWidth` 386). | No change. |
+| Connections, Locations and Stage in light mode: contrast, spacing and table look consistent with the rest; the new pager on Dashboard matches the Audit pager. | No change. |
+| Small tap targets (under 24 px high): WO-number links, the WO external-link icon, Setup "Open", the attention panel links and Hide button, Stage "Back to the dashboard", one Connections icon button. Mouse use is fine; touch use on a phone is fiddly. | Backlog B-164 (S to M): one CSS rule giving inline links and small buttons a larger hit area on narrow screens, then re-measure. |
+| Dashboard pager looked different from the Audit and Activity pagers (B-139). | Shipped in 0.38.0: same Page N of M look and Previous/Next buttons. The Dashboard still reloads per page by design (hundreds of rows). |
+
+Not looked at this round: Audit and Errors in light mode by eye (measured only), and touch behavior on a real phone.
+
 ## Audit 2026-12-31 round 9 (agent 0.37.0)
 
 Method: the new Dashboard panel in the browser on a scratch copy of SB2 data (dark mode at 1568 px, light mode and a 390 px iframe), a real Tab walk of Behavior, and a script over Behavior, Settings, Alerts and System that lists every control without an accessible name. Counts: unchanged apart from the new `.attn` and `.gaps` rules (no new font size, hex color or inline style).
