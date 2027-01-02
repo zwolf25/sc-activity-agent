@@ -8,6 +8,7 @@ from fastapi import Form, Request
 from fastapi.responses import RedirectResponse
 
 from ..hints import hint
+from ..timefmt import fuzzy
 
 
 def error_groups(rows, tz, stamp):
@@ -29,15 +30,21 @@ def error_groups(rows, tz, stamp):
 
 def register(app, store, db, page, stamp):
     @app.get("/errors")
-    def errors(request: Request):
+    def errors(request: Request, q: str = ""):
         rows = db.execute("SELECT s.*, w.sc_id, (SELECT COUNT(*) FROM steps x WHERE x.wo_id=s.wo_id AND x.seq>s.seq AND x.state='pending') waiting "
                           "FROM steps s JOIN work_orders w ON w.id=s.wo_id WHERE s.state='failed' ORDER BY s.due_at").fetchall()
         tz = ZoneInfo(store.get("tz", "America/New_York"))
         refusals = [dict(r, roles=", ".join(str(x) for x in json.loads(r["roles"] or "null") or []) or "none known", when=stamp(r["last"], tz))
                     for r in db.execute("SELECT kind, username, roles, apm, COUNT(*) n, MAX(at) last, MAX(http) http FROM refusal_log "
                                         "GROUP BY kind, username, roles, apm ORDER BY last DESC LIMIT 50")]
-        return page(request, "errors", refusals=refusals, groups=error_groups(rows, tz, stamp), create_errors=[dict(e, hint=hint(e["error"]), when=stamp(e["at"], tz))
-                                                    for e in store.get("create_errors", [])[::-1] if time.time() - e["at"] < 3 * 86400])
+        groups = error_groups(rows, tz, stamp)
+        create_errors = [dict(e, hint=hint(e["error"]), when=stamp(e["at"], tz)) for e in store.get("create_errors", [])[::-1] if time.time() - e["at"] < 3 * 86400]
+        q = q.strip()
+        if q:   # fuzzy keyword search over every field shown, on all three tables
+            groups = [g for g in groups if fuzzy(q, g["kind"].replace("_", " "), g["error"], g["hint"], " ".join(map(str, g["wos"])), g["first"], g["last"], g["count"])]
+            create_errors = [e for e in create_errors if fuzzy(q, e["when"], e["location"], e["error"], e["hint"])]
+            refusals = [r for r in refusals if fuzzy(q, r["kind"].replace("_", " "), r["username"], r["roles"], r["when"], r["http"], "Account Payable Manager" if r["apm"] else "")]
+        return page(request, "errors", refusals=refusals, groups=groups, create_errors=create_errors, q=q)
 
     @app.post("/errors/clear-create")
     def clear_create_errors():

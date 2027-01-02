@@ -99,7 +99,7 @@ def test_test_instance_creates_locked_sb2_twin(tmp_path, monkeypatch):
     assert r.headers["location"] == "http://127.0.0.1:8081/dashboard"
     twin = Store(tmp_path / "main-sb2")
     assert twin.get("env") == "sb2" and twin.get("twin_port") == 8080
-    assert "Open SB2 test instance" in c.get("/connections").text
+    assert "Open SB2 test instance" in c.get("/settings/system").text and "Open SB2 test instance" not in c.get("/connections").text
     assert "Open Production" in TestClient(create_app(twin)).get("/dashboard").text
 
 
@@ -171,7 +171,7 @@ def test_dashboard_this_week_paginates_and_hides_done(tmp_path):
 
 def test_dashboard_hides_done_and_skipped_until_the_choice_is_changed(tmp_path):
     s, c = client(tmp_path)
-    assert c.get("/dashboard").text.count('checked') >= 2   # first visit: both hidden
+    assert c.get("/dashboard").text.count('checked') >= 1   # first visit: the one Hide done and skipped box is ticked
     c.get("/dashboard?f=1&hide_done=1")
     assert s.get("dashboard_hide") == {"done": True, "skipped": False}
 
@@ -187,7 +187,7 @@ def test_activity_hours_are_one_row_of_selects_and_end_follows_start(tmp_path):
 def test_activity_days_and_12_hour_labels(tmp_path):
     s, c = client(tmp_path)
     page = c.get("/behavior").text
-    assert "8:00 AM" in page and "5:00 PM" in page and "12:00 PM" in page and "08:00" not in page
+    assert "8:00 am" in page and "5:00 pm" in page and "12:00 pm" in page and "08:00" not in page
     assert page.count('name="days"') == 7 and page.count('name="days" value="') == 7
     c.post("/behavior", data={"days": ["5", "6"], "photo_before": "30"})
     assert s.get("days") == [5, 6] and s.get("behavior")["days"] == [5, 6] and s.get("behavior")["photo_before"] == 30
@@ -535,7 +535,7 @@ def test_subscriber_user_without_a_dashboard_cannot_create_wos(tmp_path, monkeyp
     assert s.get("dashboard_info")["yes"]["id"] == 2752
     c.post("/users/2/can-do", data={"can_do": ["create_wo"]})
     assert json.loads(s.db.execute("SELECT can_do FROM users WHERE id=2").fetchone()["can_do"]) == ["create_wo"]
-    assert "No dashboard" in c.get("/connections").text and '<b title="Dashboard ID 2752">PM</b>' in c.get("/connections").text
+    assert "No dashboard" in c.get("/connections").text and '<b class="cut" title="Dashboard ID 2752">PM</b>' in c.get("/connections").text
 
 
 def test_old_list_shaped_dashboard_info_does_not_break_pages(tmp_path):
@@ -693,7 +693,7 @@ def test_errors_page_lists_refusals_by_step_user_and_roles_and_dashboard_tiles_p
     s.db.commit()
     t = c.get("/errors").text
     assert "Refused by ServiceChannel" in t and "jhef123" in t and "3, 9" in t and "<td>2</td>" in t   # two rows, one group
-    assert ".grid3{grid-template-columns:repeat(2,1fr)}" in c.get("/static/app.css").text
+    assert ".grid3,.tiles{grid-template-columns:repeat(2,1fr)}" in c.get("/static/app.css").text
 
 
 def test_b152_needs_attention_chips_link_hide_and_return_when_something_new_happens(tmp_path):
@@ -725,3 +725,44 @@ def test_b151_dead_login_is_a_red_row_that_links_to_connections(tmp_path):
     s.put("login_health", {"sub": {"since": 5.0, "why": "Username or password rejected"}})
     t = c.get("/dashboard").text
     assert "ServiceChannel rejects the login for sub" in t and 'href="/connections"' in t and 'class="bad"' in t
+
+
+def test_dashboard_merged_hide_box_drops_the_status_column_and_search_is_fuzzy(tmp_path):
+    import datetime as dt
+    s, c = client(tmp_path)
+    s.put("tz", "UTC")
+    s.db.execute("INSERT INTO work_orders(id,sc_id,location,trade,state,created_at) VALUES(1,999,'HQ','HVAC','active',0)")
+    d = dt.datetime.now(dt.timezone.utc)
+    wed = (d - dt.timedelta(days=d.weekday() - 2)).replace(hour=12, minute=0, second=0, microsecond=0).timestamp()
+    s.db.execute("INSERT INTO steps(wo_id,seq,kind,due_at,state) VALUES(1,1,'check_in',?,'pending')", (wed,))
+    s.db.execute("INSERT INTO steps(wo_id,seq,kind,due_at,state,error) VALUES(1,2,'invoice_pay',?,'failed','x')", (wed + 1,))
+    s.db.execute("INSERT INTO steps(wo_id,seq,kind,due_at,state) VALUES(1,3,'prov_note',?,'done')", (wed + 2,))
+    s.db.commit()
+    shown = c.get("/dashboard?f=1").text
+    assert "<th>Status</th>" in shown and "Hide done and skipped" in shown and "Hide skipped" not in shown.replace("Hide done and skipped", "")
+    hidden = c.get("/dashboard?f=1&hide=1").text
+    assert "<th>Status</th>" not in hidden and s.get("dashboard_hide") == {"done": True, "skipped": True}
+    assert "prov note" not in hidden and "check in" in hidden and '<span class="pill bad">failed</span> invoice pay' in hidden   # a failed step is still flagged
+    assert "check in" in c.get("/dashboard?f=1&q=chek+in").text and "invoice pay" not in c.get("/dashboard?f=1&q=chek+in").text   # typo still matches
+    assert "No steps match your search." in c.get("/dashboard?f=1&q=zzzzqq").text
+
+
+def test_errors_search_filters_all_three_tables_and_wo_number_is_not_a_link(tmp_path):
+    s, c = client(tmp_path)
+    s.db.execute("INSERT INTO work_orders(id,sc_id,location,trade,state,created_at) VALUES(1,999,'HQ','HVAC','active',0)")
+    s.db.execute("INSERT INTO steps(wo_id,seq,kind,due_at,state,error) VALUES(1,1,'check_in',100,'failed','Invalid location')")
+    s.db.execute("INSERT INTO steps(wo_id,seq,kind,due_at,state,error) VALUES(1,2,'invoice_submit',200,'failed','Rate limited')")
+    s.db.commit()
+    t = c.get("/errors").text
+    assert "Invalid location" in t and "Rate limited" in t and "Open work order" in t and ">1</a>" not in t.replace("</svg></a>", "")   # only the arrow links out
+    t = c.get("/errors?q=invalid+locaton").text
+    assert "Invalid location" in t and "Rate limited" not in t
+
+
+def test_time_format_is_12_hour_am_pm_everywhere():
+    import datetime as dt
+    from sc_activity_agent.timefmt import clock, clock_text, fuzzy, stamp_dt
+    assert clock(0) == "12:00 am" and clock(9, 5) == "9:05 am" and clock(12) == "12:00 pm" and clock(21, 4) == "9:04 pm"
+    assert clock_text("20:00") == "8:00 pm" and clock_text("nonsense") == "nonsense"
+    assert stamp_dt(dt.datetime(2027, 1, 1, 21, 4)) == "Fri Jan 01, 9:04 pm"
+    assert fuzzy("chek in", "check in WO 5") and fuzzy("bostn", "Boston MA") and not fuzzy("denver", "Boston MA") and fuzzy("", "anything")

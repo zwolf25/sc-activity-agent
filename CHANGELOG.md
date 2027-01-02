@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.39.0 - 2027-01-01
+- Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
+- Changed: every date and time in the console, alerts and command line now reads like "Fri Jan 01, 9:04 pm" (12-hour clock with am/pm). Behavior hours and Demo cleanup windows use am/pm too.
+- Changed: every button and text field is the same height, so a button beside a search box lines up with it.
+- Changed: a work order number is plain text everywhere; only the arrow beside it opens ServiceChannel.
+- Changed: Connections fits on one line per row (long names are cut short, hover shows the full text). Add connection is now a collapsible card at the top, open when you have no connections. Test instance (advanced) moved to Settings > System.
+- Changed: Dashboard tiles sit four across in three rows. Hide done and Hide skipped are one box, "Hide done and skipped"; when it is ticked the Status column goes away and the other columns widen (a failed step is still marked).
+- Added: a search box on Dashboard, Errors and Locations that filters as you type, across every column, and forgives typos.
+- Changed: on Locations the search box runs the full width up to the Search button, the paste box has its own label, hint and an "Add locations" button, and Refresh now sits in the section header. Backup sizes show in MB. Factory reset is a quiet outline "Reset..." button.
+
 ## v0.38.0 - 2026-12-31
 - Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
 - Added: once a day the agent checks that each Subscriber and Provider login still works. If ServiceChannel rejects one (wrong or changed password), you get one alert naming the user, a red row in Needs attention that links to Connections, and a "login_check" line on the Audit page. It clears by itself when the login works again.

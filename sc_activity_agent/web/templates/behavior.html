@@ -5,7 +5,7 @@
 {% if k == 'wo_per_month' %}<div class="sl"><div>Skip a create when the same issue is already open<small>Checks ServiceChannel for an open WO with the same issue at the location before each create. Linked follow-ups are never skipped. Shown in the Audit log as duplicate_check</small></div>
 <div><input type="hidden" name="dup_on" value="off"><input type="checkbox" name="dup_on" value="on" {{ 'checked' if dup_on }} aria-label="Skip a create when the same issue is already open"></div><span></span></div>{% endif %}
 {% endfor %}
-{% macro hr(h) %}{{ h % 12 or 12 }}:00 {{ 'AM' if h % 24 < 12 else 'PM' }}{% endmacro %}
+{% macro hr(h) %}{{ h % 12 or 12 }}:00 {{ 'am' if h % 24 < 12 else 'pm' }}{% endmacro %}
 <div class="sl"><div>Activity days<small>The days the agent creates and works on work orders</small></div>
 <div class="days">{% for d, name in [(0, 'Mon'), (1, 'Tue'), (2, 'Wed'), (3, 'Thu'), (4, 'Fri'), (5, 'Sat'), (6, 'Sun')] %}<label><input type="checkbox" name="days" value="{{ d }}" {{ 'checked' if d in cur.days }}> {{ name }}</label>{% endfor %}</div></div>
 <div class="sl"><div>Activity hours<small>Local time at the location, on the activity days</small></div>

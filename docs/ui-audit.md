@@ -188,3 +188,25 @@ Consistent: card and table styling, header and tab styling, banner colors, butto
 
 B-143 (keyboard walk), B-139.
 
+
+
+## Round 9 (0.39.0, 2026-01-01)
+
+Requested by Zac as a sweep, so the lenses were his: dates, control height, WO links, one-line labels, search. Counts (grep): 6 font sizes, inline `style=` unchanged, no `<a><button>` nesting. Looked at Connections, Dashboard and Locations on a scratch console in dark mode at desktop width. Errors, Settings > System and Behavior were checked from source and tests only; look at them in the browser next round.
+
+### Found and shipped
+
+| Finding | Fix |
+|---|---|
+| Dates were 24-hour ("Fri Jan 02, 21:04"), the Dashboard range and offline-gap days used other shapes, alerts and CLI used a third. | `timefmt.py`: one 12-hour am/pm format everywhere, including Behavior hours, Demo cleanup windows, alert text and CLI output. |
+| Button, text field and select heights differed (`.sm` buttons were shorter than the search box beside them). | `--ctl` height on all controls; `.fl` and `.find` layouts align the button to the field. |
+| WO number underlined on Stage and Errors (linked to the audit log, read as a ServiceChannel link). | Number is plain text, the arrow opens ServiceChannel. Errors keeps one "Audit log" link per row. |
+| Connections wrapped Permissions, Dashboard and the Subscriber ID blurb onto several lines. | One line per cell with `.cut` (ellipsis plus title); limits and issue list moved into the tooltip; Refused became a pill. |
+| Dashboard tiles uneven; Status column always "pending" when done and skipped are hidden; two hide boxes. | Tiles 4 across by 3 rows; one box; Status column dropped when it is ticked. |
+| No search on Dashboard, Errors; Locations search narrow and exact-match only. | Fuzzy search on all three. |
+| Paste-to-add label and hint mushed together, box overlapping the button; Refresh now loose under the text. | Label, hint, box and button stack; Refresh now sits in the section header. |
+| Test instance under Connections; Backups in KB; Factory reset was a solid red bold button. | Moved to Settings > System; MB; quiet red outline "Reset..." button. |
+
+### Backlog
+
+B-165 (phone check of the new Connections layout, the users table still scrolls sideways under about 900 px), B-166 (same Search pattern on Audit log and Cleanup tables, which filter only by their own box).

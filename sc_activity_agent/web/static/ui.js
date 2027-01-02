@@ -36,3 +36,8 @@ document.querySelectorAll('.sl').forEach(row => {
   const title = row.firstElementChild && row.firstElementChild.firstChild && row.firstElementChild.firstChild.textContent.trim();
   if (title) row.querySelectorAll('input:not([type=hidden]),select').forEach(i => { if (!i.getAttribute('aria-label') && !(i.labels && i.labels.length)) i.setAttribute('aria-label', title); });
 });
+// Search boxes with data-auto filter as you type: the form is sent a moment after the last key, and the box keeps the cursor.
+document.querySelectorAll('input[data-auto]').forEach(i => {
+  let t; i.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => i.form.requestSubmit(), 350); });
+  if (i.value) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+});

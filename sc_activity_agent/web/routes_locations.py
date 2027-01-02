@@ -7,6 +7,7 @@ from fastapi import Form, Request
 from fastapi.responses import RedirectResponse
 
 from .. import locations as locations_mod
+from ..timefmt import fuzzy
 from ..client import ScError
 
 
@@ -21,9 +22,8 @@ def register(app, store, rt, db, page, sub_app, stamp):
         checked = max((v["at"] for v in r1.values()), default=None)
         have = {l["store_id"] for l in locs}
         pool = [c for c in store.get("locations_cache", []) if c["store_id"] not in have]
-        ql = q.strip().lower()
-        if ql:
-            pool = [c for c in pool if ql in f"{c['store_id']} {c['name']} {c['city']} {c['state']}".lower()]
+        if q.strip():   # fuzzy: every word must appear in some field, a near miss of a word counts
+            pool = [c for c in pool if fuzzy(q, c["store_id"], c["name"], c["city"], c["state"], c.get("status"))]
         return page(request, "locations", locs=locs, contracts=con, pool=pool[:1000], pool_n=len(pool), q=q, msg=msg, skipped=skipped,
                     checked=stamp(checked, ZoneInfo(store.get('tz', 'America/New_York'))) if checked else None,
                     loaded=store.get("locations_cache") is not None)

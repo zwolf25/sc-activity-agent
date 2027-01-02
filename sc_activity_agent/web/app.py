@@ -17,6 +17,7 @@ from markupsafe import Markup, escape
 from .. import assets, caps, smoke
 from .. import __version__, status, update
 from ..client import ScApp
+from ..timefmt import clock_text, stamp_dt
 from ..hints import hint  # noqa: F401  (tests import it from here)
 
 # what a user can be set to do, by connection side: key, label (users.can_do stores the keys; they match handlers.ACTION values)
@@ -33,13 +34,12 @@ SETTINGS_TABS = [("settings", "Work", "/settings"), ("settings_system", "System"
                  ("audit", "Audit log", "/audit"), ("cleanup", "Cleanup", "/cleanup")]
 SETTINGS_PAGES = {"settings", "settings_system", "settings_alerts", "audit", "cleanup", "demo_cleanup", "reset", "restore"}
 TITLES = {**dict(NAV), "settings": "Work settings", "settings_system": "System settings", "settings_alerts": "Alert settings", "audit": "Audit log", "cleanup": "Cleanup"}
-STAMP = "%a %b %d, %H:%M"   # the one date-time format every page uses, in the instance's time zone
 
 
 def stamp(t, z):
-    """Format an epoch or an ISO-8601 string (as ServiceChannel sends it, UTC with a Z) as STAMP in zone z."""
+    """Format an epoch or an ISO-8601 string (as ServiceChannel sends it, UTC with a Z) in zone z, in the one format every page uses (timefmt)."""
     d = datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone(z) if isinstance(t, str) else datetime.fromtimestamp(t, z)
-    return d.strftime(STAMP)
+    return stamp_dt(d)
 
 
 def create_app(store, engine=None, rt=None):
@@ -67,6 +67,7 @@ def create_app(store, engine=None, rt=None):
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     tpl = Jinja2Templates(directory=HERE / "templates")
     host = "www" if store.get("env") == "prod" else "sb2"   # B-04: the Subscriber WO view lives on www (Prod) or sb2 (SB2)
+    tpl.env.filters["clock"] = clock_text
     tpl.env.globals["wo_url"] = lambda sc_id: f"https://{host}.servicechannel.com/sc/wo/workorders/list?id={sc_id}"
     ARROW = ('<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
              'stroke-linejoin="round" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>')
@@ -272,7 +273,7 @@ def create_app(store, engine=None, rt=None):
             twin.put("port", 8081)
             twin.put("twin_port", store.get("port"))
         if not ensure_running(d, twin.get("port")):
-            return RedirectResponse("/connections?msg=The SB2 instance did not start. See agent.log in its data folder.", 303)
+            return RedirectResponse("/settings/system?msg=The SB2 instance did not start. See agent.log in its data folder.", 303)
         return RedirectResponse(f"http://127.0.0.1:{twin.get('port')}/dashboard", 303)
 
     @app.post("/pause")

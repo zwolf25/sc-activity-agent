@@ -1,5 +1,6 @@
 """agent init|status|tick|run|pause|resume. The environment is chosen once at init and then locked."""
 import argparse
+import datetime as dt
 import os
 import sys
 import threading
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from . import __version__, assets, awake
 from .store import Store
+from .timefmt import stamp_dt
 
 DEFAULT_PORT = {"prod": 8080, "sb2": 8081}
 
@@ -31,7 +33,7 @@ def cmd_status(args, store):
     print(f"agent {__version__}  env={store.get('env')}  paused={store.get('paused_at') is not None}")
     why = store.get("pause_why")
     if why and store.get("paused_at") is not None:
-        print(f"paused by {why['by']} at {time.strftime('%Y-%m-%d %H:%M', time.localtime(why['at']))}")
+        print(f"paused by {why['by']} at {stamp_dt(dt.datetime.fromtimestamp(why['at']))}")
     print(f"WOs active={q('SELECT COUNT(*) FROM work_orders WHERE state=?', 'active')}  "
           f"steps pending={q('SELECT COUNT(*) FROM steps WHERE state=?', 'pending')}  "
           f"failed={q('SELECT COUNT(*) FROM steps WHERE state=?', 'failed')}  "
@@ -126,7 +128,7 @@ def cmd_backup(args, store):
     else:
         print(update.backup(store).name)
     for n, size, ts in update.backups(store)[:10]:
-        print(f"  {n}  {size // 1024} KB  {time.strftime('%Y-%m-%d %H:%M', time.localtime(ts))}")
+        print(f"  {n}  {size / 1048576:.1f} MB  {stamp_dt(dt.datetime.fromtimestamp(ts))}")
 
 
 def build_engine(store, with_rt=False):
@@ -319,7 +321,6 @@ def cmd_set(args, store):
 
 def cmd_plan(args, store):
     """agent plan <WO id>: list a work order's steps."""
-    import datetime as dt
     wo = store.db.execute("SELECT * FROM work_orders WHERE sc_id=?", (args.wo,)).fetchone() or sys.exit("No such work order.")
     print(f"WO {wo['sc_id']} {wo['location']} {wo['trade']} state={wo['state']}")
     import json
@@ -328,7 +329,7 @@ def cmd_plan(args, store):
     if link := link_text(json.loads(wo["ctx"])):
         print(f"  linked: {link}")
     for st in store.db.execute("SELECT * FROM steps WHERE wo_id=? ORDER BY seq", (wo["id"],)):
-        due = dt.datetime.fromtimestamp(st["due_at"]).strftime("%a %m-%d %H:%M")
+        due = stamp_dt(dt.datetime.fromtimestamp(st["due_at"]))
         print(f"  step {st['id']:>4}  {st['seq']:>2} {st['kind']:<16} {st['state']:<8} due {due}" + (f"  {st['error'][:80]}" if st["error"] else ""))
 
 

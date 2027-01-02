@@ -7,8 +7,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
 
 from .client import SSL_CONTEXT, ScError, describe
+from .timefmt import stamp_dt
 
 try:   # api.telegram.org is often re-signed by a company proxy (Zscaler); the OS trust store knows that root, certifi does not
     import truststore
@@ -101,7 +103,7 @@ class Alerts:
             self.store.put("alert_times", times + [now])
             return True
         except Exception as e:  # noqa: BLE001
-            self.store.put("alert_error", f"{time.strftime('%b %d %H:%M')} {e}")
+            self.store.put("alert_error", f"{stamp_dt(datetime.now())} {e}")
             if "Could not reach Telegram" in str(e):   # B-101: keep it and resend when the network is back
                 self.store.put("alert_queue", (self.store.get("alert_queue") or [])[-19:] + [[text, buttons]])
             return False
@@ -228,7 +230,7 @@ class Alerts:
                     self.poll_once(engine, rt)
                     continue
             except Exception as e:  # noqa: BLE001
-                self.store.put("alert_error", f"{time.strftime('%b %d %H:%M')} {e}")
+                self.store.put("alert_error", f"{stamp_dt(datetime.now())} {e}")
             finally:
                 self.store.settle("Telegram poller")
             time.sleep(15)

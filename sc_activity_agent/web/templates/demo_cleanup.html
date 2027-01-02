@@ -17,7 +17,7 @@
 {% if j.state in ('previewing', 'running', 'scheduled') %}
 <h3>{{ {'previewing': 'Building the preview', 'running': 'Running now', 'scheduled': 'Scheduled every night'}[j.state] }}</h3>
 {% if j.state == 'previewing' %}<p>Reading from ServiceChannel only. This can take about 45 minutes. {{ j.found or 0 }} record(s) listed so far. Refresh this page for progress.</p>
-{% else %}<p>{{ "{:,}".format(c.done) }} done, {{ "{:,}".format(c.skipped) }} skipped, {{ c.error }} error(s), {{ "{:,}".format(c.pending) }} left of {{ "{:,}".format(c.total) }}.{% if j.state == 'scheduled' %} Runs {{ j.start }} to {{ j.end }}, every night, until none are left. About {{ (quick if j.fast else normal)[2] }} night(s) to go.{% if j.limit %} At most {{ j.limit }} records a night.{% endif %}{% if live %} Working now.{% endif %}{% endif %} Refresh this page for progress.</p>{% endif %}
+{% else %}<p>{{ "{:,}".format(c.done) }} done, {{ "{:,}".format(c.skipped) }} skipped, {{ c.error }} error(s), {{ "{:,}".format(c.pending) }} left of {{ "{:,}".format(c.total) }}.{% if j.state == 'scheduled' %} Runs {{ j.start|clock }} to {{ j.end|clock }}, every night, until none are left. About {{ (quick if j.fast else normal)[2] }} night(s) to go.{% if j.limit %} At most {{ j.limit }} records a night.{% endif %}{% if live %} Working now.{% endif %}{% endif %} Refresh this page for progress.</p>{% endif %}
 {% if j.state != 'previewing' and c.total %}<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ c.total }}" aria-valuenow="{{ c.total - c.pending }}"><i style="width:{{ (100 * (c.total - c.pending) / c.total)|round(1) }}%"></i></div>{% endif %}
 {% if j.message %}<div class="banner warn">{{ j.message }}</div>{% endif %}
 <form method="post" action="/demo-cleanup/stop"><button class="kill">Stop</button></form>
@@ -51,7 +51,7 @@
 <p><a href="/demo-cleanup/items.csv">Download the full list (CSV)</a>. Keep a copy: it is the only record of each earlier status.</p>
 {% for title, rows in groups %}<details {{ 'open' if loop.first }}><summary>By {{ title|lower }}</summary><table data-page="10"><caption class="sr">Demo cleanup by {{ title|lower }}</caption><thead><tr><th>{{ title }}</th><th>Records</th></tr></thead><tbody>{% for k, n in rows %}<tr><td>{{ what.get(k, k) or '(none)' }}</td><td>{{ "{:,}".format(n) }}</td></tr>{% endfor %}</tbody></table></details>{% endfor %}
 {% if j.skips %}<h4>Skipped by the preview</h4><ul>{% for k, n in j.skips.items() %}<li>{{ "{:,}".format(n) }}: {{ k }}</li>{% endfor %}</ul>{% endif %}
-{% if c.pending %}<p>Still to do: <b>{{ "{:,}".format(c.pending) }}</b> record(s), about {{ "{:,}".format(normal[0]) }} API calls. Normal speed: about {{ normal[1]|round(1) }} hours, {{ normal[2] }} night(s) of {{ start }} to {{ end }}. Fast mode: about {{ quick[1]|round(1) }} hours, {{ quick[2] }} night(s).</p>{% endif %}</div>{% endif %}
+{% if c.pending %}<p>Still to do: <b>{{ "{:,}".format(c.pending) }}</b> record(s), about {{ "{:,}".format(normal[0]) }} API calls. Normal speed: about {{ normal[1]|round(1) }} hours, {{ normal[2] }} night(s) of {{ start|clock }} to {{ end|clock }}. Fast mode: about {{ quick[1]|round(1) }} hours, {{ quick[2] }} night(s).</p>{% endif %}</div>{% endif %}
 
 {% if problems %}<div class="card"><h3>Latest errors</h3>{% for p in problems %}<div class="banner warn">{{ p.kind }} {{ p.rid }}: {{ p.reason }}</div>{% endfor %}</div>{% endif %}
 <p><a href="/cleanup">Back to Cleanup</a></p>

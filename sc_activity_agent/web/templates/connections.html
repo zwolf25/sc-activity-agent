@@ -1,40 +1,33 @@
 {% extends "base.html" %}{% block body %}
-<div class="banner warn">This instance is <b>{{ 'SB2' if env == 'sb2' else 'Production' }}</b>. The environment was chosen when it was set up and cannot be changed here.</div>
+<p class="hint">This is the <b>{{ 'SB2' if env == 'sb2' else 'Production' }}</b> instance. The environment is chosen at setup and cannot be changed here.</p>
 {% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
 <div class="card"><h3>Subscriber ID</h3>
-<p>New WOs use the issue list of each Subscriber user's own dashboard, the one ServiceChannel applies when it creates a WO. It shows in the Dashboard column below. A user without a dashboard cannot be set to Create WOs. The Subscriber ID is used to find the user's issue list.</p>
-<form method="post" action="/dashboards/load" class="row start wrapf">
-<label class="f">Subscriber ID<input type="text" name="subscriber_id" value="{{ subscriber_id }}" required></label><button class="primary">Save and check users</button></form></div>
-{% if env != 'sb2' %}<div class="card"><h3>Test instance (advanced)</h3>
-<p>A separate SB2 copy of this app, with its own data, logins and port. It does not change this instance. You need an SB2 integration app to use it.</p>
-<form method="post" action="/test-instance"><button>Open SB2 test instance</button></form></div>{% endif %}
-{% if idle %}<div class="banner warn">No user can do: {{ idle|join(', ') }}. Tick them under Can do.</div>{% endif %}
-{% if techless %}<div class="banner warn">No check-in tech for Provider: {{ techless|join(', ') }}.</div>{% endif %}
-{% for c in conns %}<div class="card"><div class="row"><h3>{{ c.side }} · {{ c.name }}</h3>
-<form method="post" action="/connections/{{ c.id }}/delete"><button class="sm">Remove</button></form></div>
-<div class="mono">Client ID {{ c.client_id }}{% if c.provider_id %} · Provider {{ c.provider_id }}{% endif %}</div>
-<table class="users"><caption class="sr">Users</caption><thead><tr><th>User</th><th>Label</th><th>Can do</th><th>Permissions</th>{% if c.side == 'subscriber' %}<th>Dashboard</th>{% endif %}<th></th></tr></thead><tbody>
-{% for u in c.users %}<tr><td>{{ u.username }}</td>
-<td><form method="post" action="/users/{{ u.id }}/label" class="lbl"><input type="text" name="label" value="{{ u.label }}" placeholder="e.g. Maria, HVAC tech"><button class="sm">Save</button></form></td>
-<td><details class="ms"><summary>{% if not u.can_do %}Nothing ticked{% elif u.can_do|length == c.actions|length %}All {{ c.actions|length }} actions{% else %}{{ u.can_do|length }} of {{ c.actions|length }} actions{% endif %}</summary>
-<form method="post" action="/users/{{ u.id }}/can-do" class="pop">{% for key, label in c.actions %}<label class="chk"><input type="checkbox" name="can_do" value="{{ key }}" {{ 'checked' if key in u.can_do }}> {{ label }}</label>{% endfor %}<button class="sm primary">Save</button></form></details>
-{% if not u.can_do %}<small class="muted">Does nothing until something is ticked.</small>{% endif %}</td>
-<td>{% if not u.perm.read %}<span class="muted">Not read yet</span>{% else %}{{ u.perm.roles }} role{{ '' if u.perm.roles == 1 else 's' }}{% if u.perm.apm %}, Account Payable Manager{% endif %}
-{% for k, v in u.perm.limits.items() %}<br><small>{{ k[:-5] }} limit ${{ '{:,.0f}'.format(v) }}</small>{% endfor %}<br><small class="muted">read {{ u.perm.read }}</small>{% endif %}
-{% if u.perm.refused %}<br><small class="bad-text">Refused: {{ u.perm.refused|join(', ') }}</small>{% endif %}</td>
-{% if c.side == 'subscriber' %}{% set d = dashboard.get(u.username) %}<td class="dash"><form method="post" action="/users/{{ u.id }}/check-dashboard">
-{% if not d %}<span class="muted">Not checked yet</span>{% elif d.id is none %}<b class="bad-text">No dashboard</b>{% else %}<b title="Dashboard ID {{ d.id }}">{{ d.name or d.id }}</b>{% endif %}
-<button class="link" title="Check dashboard" aria-label="Check dashboard for {{ u.username }}">&#8635;</button>
-{% if d and d.id is none %}{% if d.error %}<small class="muted">{{ d.error }}</small>{% endif %}{% elif d and d.list %}<small class="muted" title="Issue list">{{ d.list }}</small>{% elif d and subscriber_id %}<small class="muted">No issue list for this Subscriber ID</small>{% endif %}</form></td>{% endif %}
-<td><div class="acts"><form method="post" action="/users/{{ u.id }}/test"><button class="sm">Test</button></form>
-<form method="post" action="/users/{{ u.id }}/delete"><button class="sm">Remove</button></form></div></td></tr>
-{% endfor %}</tbody></table>
-<form method="post" action="/connections/{{ c.id }}/users" class="row start wrapf">
-<label class="f">Username<input type="text" name="username" required></label><label class="f">Password<input type="password" name="password" required></label>
-<label class="f">Label<input type="text" name="label"></label><button class="primary">Add user</button></form></div>{% endfor %}
-<div class="card"><h3>Add connection</h3><form method="post" action="/connections/add" class="row start wrapf">
+<form method="post" action="/dashboards/load" class="fl"><label class="f grow">Subscriber ID<input type="text" name="subscriber_id" value="{{ subscriber_id }}" required></label><button class="primary">Save and check users</button></form>
+<p class="hint">Used to find each Subscriber user's issue list. New WOs use the list on that user's own dashboard (Dashboard column below); a user without a dashboard cannot be set to Create WOs.</p></div>
+<details class="card adder" {{ 'open' if not conns }}><summary><b>Add connection</b> <span class="muted">Subscriber or Provider app credentials</span></summary>
+<form method="post" action="/connections/add" class="fl">
 <label class="f">Side<select name="side"><option value="subscriber">Subscriber</option><option value="provider">Provider</option></select></label>
 <label class="f">Name<input type="text" name="name" required></label><label class="f">Client ID<input type="text" name="client_id" required></label>
-<label class="f">Client secret<input type="password" name="client_secret" required></label><label class="f">Provider ID (provider only)<input type="text" name="provider_id"></label>
-<button class="primary">Add connection</button></form></div>
+<label class="f">Client secret<input type="password" name="client_secret" required></label><label class="f">Provider ID<input type="text" name="provider_id" placeholder="Provider only"></label>
+<button class="primary">Add connection</button></form></details>
+{% if idle %}<div class="banner warn">No user can do: {{ idle|join(', ') }}. Tick them under Can do.</div>{% endif %}
+{% if techless %}<div class="banner warn">No check-in tech for Provider: {{ techless|join(', ') }}.</div>{% endif %}
+{% for c in conns %}<div class="card"><div class="row"><h3>{{ c.side }} · {{ c.name }} <span class="mono muted">Client ID {{ c.client_id }}{% if c.provider_id %} · Provider {{ c.provider_id }}{% endif %}</span></h3>
+<form method="post" action="/connections/{{ c.id }}/delete"><button class="sm">Remove</button></form></div>
+<div class="tbl"><table class="users"><caption class="sr">Users</caption><thead><tr><th>User</th><th>Label</th><th>Can do</th><th>Permissions</th>{% if c.side == 'subscriber' %}<th>Dashboard</th>{% endif %}<th></th></tr></thead><tbody>
+{% for u in c.users %}<tr><td><span class="cut" title="{{ u.username }}">{{ u.username }}</span></td>
+<td><form method="post" action="/users/{{ u.id }}/label" class="lbl"><input type="text" name="label" value="{{ u.label }}" placeholder="e.g. Maria, HVAC tech" aria-label="Label for {{ u.username }}"><button class="sm">Save</button></form></td>
+<td><details class="ms"><summary class="{{ 'none' if not u.can_do }}"{% if not u.can_do %} title="Does nothing until something is ticked."{% endif %}>{% if not u.can_do %}Nothing ticked{% elif u.can_do|length == c.actions|length %}All {{ c.actions|length }} actions{% else %}{{ u.can_do|length }} of {{ c.actions|length }} actions{% endif %}</summary>
+<form method="post" action="/users/{{ u.id }}/can-do" class="pop">{% for key, label in c.actions %}<label class="chk"><input type="checkbox" name="can_do" value="{{ key }}" {{ 'checked' if key in u.can_do }}> {{ label }}</label>{% endfor %}<button class="sm primary">Save</button></form></details></td>
+<td>{% if not u.perm.read %}<span class="muted">Not read yet</span>{% else %}{% set tip %}Read {{ u.perm.read }}{% for k, v in u.perm.limits.items() %}. {{ k[:-5] }} limit ${{ '{:,.0f}'.format(v) }}{% endfor %}{% endset %}<span class="cut" title="{{ tip }}">{{ u.perm.roles }} role{{ '' if u.perm.roles == 1 else 's' }}{% if u.perm.apm %} · Account Payable Mgr{% endif %}</span>{% endif %}
+{% if u.perm.refused %} <span class="pill bad" title="Refused: {{ u.perm.refused|join(', ') }}">Refused</span>{% endif %}</td>
+{% if c.side == 'subscriber' %}{% set d = dashboard.get(u.username) %}<td class="dash"><form method="post" action="/users/{{ u.id }}/check-dashboard">
+{% if not d %}<span class="muted">Not checked yet</span>{% elif d.id is none %}<b class="bad-text cut"{% if d.error %} title="{{ d.error }}"{% endif %}>No dashboard</b>{% else %}<b class="cut" title="Dashboard ID {{ d.id }}{% if d.list %} · Issue list: {{ d.list }}{% endif %}">{{ d.name or d.id }}</b>{% if not d.list and subscriber_id %} <span class="pill warn" title="No issue list for this Subscriber ID">No issue list</span>{% endif %}{% endif %}
+<button class="link" title="Check dashboard" aria-label="Check dashboard for {{ u.username }}">&#8635;</button></form></td>{% endif %}
+<td><div class="acts"><form method="post" action="/users/{{ u.id }}/test"><button class="sm">Test</button></form>
+<form method="post" action="/users/{{ u.id }}/delete"><button class="sm">Remove</button></form></div></td></tr>
+{% endfor %}</tbody></table></div>
+<form method="post" action="/connections/{{ c.id }}/users" class="fl">
+<label class="f">Username<input type="text" name="username" required></label><label class="f">Password<input type="password" name="password" required></label>
+<label class="f">Label<input type="text" name="label"></label><button class="primary">Add user</button></form></div>{% endfor %}
 {% endblock %}

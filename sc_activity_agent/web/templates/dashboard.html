@@ -4,19 +4,19 @@
 {% if attention|length > 3 %}<details><summary>{{ attention|length - 3 }} more</summary><ul>{% for c in attention[3:] %}{{ arow(c) }}{% endfor %}</ul></details>{% endif %}</section>{% endif %}
 {% if gap_line %}<details class="gaps"><summary>{{ gap_line }}</summary>{% for g in gaps %}<p>{{ g.text }}</p>{% endfor %}<form method="post" action="/gap/dismiss-all"><button class="sm">Dismiss {{ 'all' if gaps|length > 1 }}</button></form></details>{% endif %}
 {% set todo = setup|selectattr(4)|rejectattr(1)|list %}{% if todo %}<div class="banner warn">Setup is not finished. Next: {{ todo[0][0] }}. <a href="/setup">See the checklist</a>.</div>{% endif %}
-<div class="grid3">{% for s, n in stages.items() %}<a class="card stat" href="/stage?s={{ s|urlencode }}" title="List the work orders in this stage"><span class="n">{{ n }}</span><span class="l">{{ s }}</span></a>{% endfor %}</div>
-<div class="card tbl"><div class="row"><h3>{{ 'Next week' if w == 'next' else 'This week' }} <small class="mono">{{ span }}</small></h3>
-<span class="seg"><a class="btn sm{{ ' primary' if w != 'next' }}" href="?w=this&f=1{{ '&hide_done=1' if hide_done }}{{ '&hide_skipped=1' if hide_skipped }}">This week</a><a class="btn sm{{ ' primary' if w == 'next' }}" href="?w=next&f=1{{ '&hide_done=1' if hide_done }}{{ '&hide_skipped=1' if hide_skipped }}">Next week</a></span>
-<form method="get" class="tog"><input type="hidden" name="f" value="1"><input type="hidden" name="w" value="{{ w }}">
-<small class="muted">Applies as you tick</small><label class="tog"><input type="checkbox" name="hide_done" value="1" {{ 'checked' if hide_done }} onchange="this.form.submit()"> Hide done</label>
-<label class="tog"><input type="checkbox" name="hide_skipped" value="1" {{ 'checked' if hide_skipped }} onchange="this.form.submit()"> Hide skipped</label></form></div>
-<table><caption class="sr">Week activity</caption><thead><tr><th>When</th><th>Action</th><th>WO</th><th>Location</th><th>Context</th><th>Status</th></tr></thead><tbody>
-{% for r in week %}<tr><td class="mono">{{ r.when }}</td><td>{{ 'create WO' if r.kind == 'create_wo' else r.kind.replace('_', ' ') }}</td><td class="mono">{{ r.sc_id or '' }}{% if r.sc_id %} {{ wo_link(r.sc_id) }}{% endif %}{% if r.link %}<br><small class="muted">{{ r.link }}</small>{% endif %}</td><td>{{ r.location }}</td><td>{{ r.detail }}</td>
-<td><span class="pill {{ {'done': 'good', 'failed': 'bad'}.get(r.state, '') }}">{{ r.state }}</span></td></tr>{% else %}<tr><td colspan="6">Nothing planned {{ 'next' if w == 'next' else 'this' }} week.</td></tr>{% endfor %}
+<div class="grid3 tiles">{% for s, n in stages.items() %}<a class="card stat" href="/stage?s={{ s|urlencode }}" title="List the work orders in this stage"><span class="n">{{ n }}</span><span class="l">{{ s }}</span></a>{% endfor %}</div>
+<div class="card tbl"><div class="row wrapf"><h3>{{ 'Next week' if w == 'next' else 'This week' }} <small class="mono">{{ span }}</small></h3>
+<span class="seg"><a class="btn sm{{ ' primary' if w != 'next' }}" href="?w=this&{{ qs }}">This week</a><a class="btn sm{{ ' primary' if w == 'next' }}" href="?w=next&{{ qs }}">Next week</a></span></div>
+<form method="get" class="row wrapf"><input type="hidden" name="f" value="1"><input type="hidden" name="w" value="{{ w }}">
+<div class="find"><input type="search" name="q" value="{{ q }}" placeholder="Search this week: WO, location, action, status" aria-label="Search this week" data-auto></div>
+<label class="tog"><input type="checkbox" name="hide" value="1" {{ 'checked' if hidden }} onchange="this.form.submit()"> Hide done and skipped</label></form>
+<table><caption class="sr">Week activity</caption><thead><tr><th>When</th><th>Action</th><th>WO</th><th>Location</th><th>Context</th>{% if not hidden %}<th>Status</th>{% endif %}</tr></thead><tbody>
+{% for r in week %}<tr><td class="mono nowrap">{{ r.when }}</td><td>{% if hidden and r.state == 'failed' %}<span class="pill bad">failed</span> {% endif %}{{ 'create WO' if r.kind == 'create_wo' else r.kind.replace('_', ' ') }}</td><td class="mono nowrap">{{ r.sc_id or '' }}{% if r.sc_id %}{{ wo_link(r.sc_id) }}{% endif %}{% if r.link %}<br><small class="muted">{{ r.link }}</small>{% endif %}</td><td>{{ r.location }}</td><td>{{ r.detail }}</td>
+{% if not hidden %}<td><span class="pill {{ {'done': 'good', 'failed': 'bad'}.get(r.state, '') }}">{{ r.state }}</span></td>{% endif %}</tr>{% else %}<tr><td colspan="{{ 5 if hidden else 6 }}">{{ 'No steps match your search.' if q else 'Nothing planned ' ~ ('next' if w == 'next' else 'this') ~ ' week.' }}</td></tr>{% endfor %}
 </tbody></table>
-{% set q = "&w=" ~ w ~ "&f=1" ~ ("&hide_done=1" if hide_done else "") ~ ("&hide_skipped=1" if hide_skipped else "") %}{% if pages > 1 %}<div class="pager"><span class="mono">Page {{ cur }} of {{ pages }} ({{ total }} rows)</span>
-{% if cur > 1 %}<a class="btn sm" href="?page={{ cur - 1 }}{{ q }}" aria-label="Previous page">Previous</a>{% else %}<button type="button" class="sm" disabled aria-label="Previous page">Previous</button>{% endif %}
-{% if cur < pages %}<a class="btn sm" href="?page={{ cur + 1 }}{{ q }}" aria-label="Next page">Next</a>{% else %}<button type="button" class="sm" disabled aria-label="Next page">Next</button>{% endif %}</div>{% endif %}
+{% if pages > 1 %}<div class="pager"><span class="mono">Page {{ cur }} of {{ pages }} ({{ total }} rows)</span>
+{% if cur > 1 %}<a class="btn sm" href="?page={{ cur - 1 }}&w={{ w }}&{{ qs }}" aria-label="Previous page">Previous</a>{% else %}<button type="button" class="sm" disabled aria-label="Previous page">Previous</button>{% endif %}
+{% if cur < pages %}<a class="btn sm" href="?page={{ cur + 1 }}&w={{ w }}&{{ qs }}" aria-label="Next page">Next</a>{% else %}<button type="button" class="sm" disabled aria-label="Next page">Next</button>{% endif %}</div>{% endif %}
 <small class="muted">Work orders the agent will create are listed through the end of next week. Trade and issue are picked when the work order is created, and a listed time can change if you edit Behavior or pause the agent.</small>
 </div>
 {% endblock %}
