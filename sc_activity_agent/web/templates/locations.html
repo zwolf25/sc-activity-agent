@@ -2,18 +2,17 @@
 {% if msg %}<div class="banner warn">{{ msg }}</div>{% endif %}
 <div class="card tbl"><h3>Locations</h3><table data-page="10"><caption class="sr">Locations</caption><thead><tr><th>Store</th><th>Name</th><th>DB id</th><th>Time zone</th><th>Enabled</th><th></th></tr></thead><tbody>
 {% for l in locs %}<tr><td>{{ l.store_id }}</td><td>{{ l.name }}</td><td class="mono">{{ l.db_id }}</td><td>{{ l.tz }}</td><td><span class="pill {{ 'good' if l.enabled else '' }}">{{ 'On' if l.enabled else 'Off' }}</span></td>
-<td class="row"><form method="post" action="/locations/{{ l.store_id }}/toggle"><button class="sm">Toggle</button></form><form method="post" action="/locations/{{ l.store_id }}/delete"><button class="sm">Remove</button></form></td></tr>{% else %}<tr><td colspan="6">No locations yet.</td></tr>{% endfor %}
+<td class="row"><form method="post" action="/locations/{{ l.store_id }}/toggle"><button class="sm">Toggle</button></form><form method="post" action="/locations/{{ l.store_id }}/delete"><button class="sm danger">Remove</button></form></td></tr>{% else %}<tr><td colspan="6">No locations yet.</td></tr>{% endfor %}
 </tbody></table></div>
-<div class="card"><h3>Add locations</h3>
-<form method="post" action="/locations/load" class="row"><button class="primary">{{ 'Reload' if loaded else 'Load' }} locations from ServiceChannel</button></form>
+<div class="card"><div class="row"><h3>Add locations</h3><form method="post" action="/locations/load"><button>{{ 'Reload' if loaded else 'Load' }} locations</button></form></div>
 {% if loaded %}<form method="get" action="/locations" class="find"><input type="search" name="q" value="{{ q }}" placeholder="Search by store ID, name, city or state (typos are fine)" aria-label="Search locations"><button>Search</button></form>
-<form method="post" action="/locations/add-many">
+<form method="post" action="/locations/add-many" class="col">
 <table data-page="20"><caption class="sr">Add locations</caption><thead><tr><th></th><th>Store</th><th>Name</th><th>City</th><th>Status</th></tr></thead><tbody>
 {% for c in pool %}<tr><td><input type="checkbox" name="store_ids" value="{{ c.store_id }}" aria-label="Add {{ c.store_id }}"></td><td>{{ c.store_id }}</td><td>{{ c.name }}</td><td>{{ c.city }}{{ ', ' + c.state if c.state }}</td><td>{{ c.status }}</td></tr>{% else %}<tr><td colspan="5">No matching locations.</td></tr>{% endfor %}
 </tbody></table>{% if pool_n > 1000 %}<p class="muted">Showing 1000 of {{ pool_n }}. Search to narrow the list.</p>{% endif %}
-<div class="col" style="gap:4px"><label class="f" for="pasted"><b>Paste store IDs</b></label><p class="hint">One per line, or separated by commas or spaces.</p>
+<div class="col" style="gap:4px;margin-top:10px"><label class="f" for="pasted"><b>Paste store IDs</b></label><p class="hint">One per line, or separated by commas or spaces.</p>
 <textarea id="pasted" name="pasted" rows="3" placeholder="1001, 1002, 1003"></textarea></div>
-<div><button class="primary">Add locations</button> <span class="hint">Adds the ticked rows and any pasted IDs.</span></div></form>{% endif %}</div>
+<div class="foot split"><span class="hint">Adds the ticked rows and any pasted IDs.</span><button class="primary">Add locations</button></div></form>{% endif %}</div>
 <div class="card tbl"><div class="row"><h3>Trades we can create</h3><form method="post" action="/locations/resync"><button>Refresh now</button></form></div><p class="muted">Trades where one of your provider connections is Rank 1 at the location. "Set up for assets" counts the assets the agent seeded for that trade at the location (<code>agent assets seed</code>). Refreshed daily when the agent creates work orders.{% if checked %} Last read {{ checked }}.{% endif %}</p>
 <div class="filters"><label class="f">Location<select data-filter="trades" data-col="0"><option value="">All locations</option>{% for l in contracts|map(attribute='location')|unique|sort %}<option>{{ l }}</option>{% endfor %}</select></label>
 <label class="f">Trade<select data-filter="trades" data-col="1"><option value="">All trades</option>{% for t in contracts|map(attribute='trade')|unique|sort %}<option>{{ t }}</option>{% endfor %}</select></label></div>

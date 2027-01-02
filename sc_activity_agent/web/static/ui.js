@@ -24,7 +24,7 @@ document.addEventListener('click', e => document.querySelectorAll('details.ms[op
 // Unsaved-changes guard: a form with a Save button shows a dot on it after an edit and the browser asks before the page is left.
 let dirty = false;
 document.querySelectorAll('form').forEach(f => {
-  const save = f.querySelector('button.primary'); if (!save) return;
+  const save = f.querySelector('button.primary'); if (!save || f.closest('dialog')) return;   // a pop-up form is thrown away on Cancel, so it never guards the page
   const mark = () => { dirty = true; save.classList.add('dirty'); };
   f.addEventListener('input', mark); f.addEventListener('change', mark);
   f.addEventListener('submit', () => { dirty = false; });
@@ -40,4 +40,10 @@ document.querySelectorAll('.sl').forEach(row => {
 document.querySelectorAll('input[data-auto]').forEach(i => {
   let t; i.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => i.form.requestSubmit(), 350); });
   if (i.value) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+});
+// Pop-ups are <dialog> elements: a button with data-open="id" opens one, data-close (or a click on the backdrop) closes it.
+document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => document.getElementById(b.dataset.open).showModal());
+document.querySelectorAll('dialog').forEach(d => {
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  d.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { d.querySelector('form') && d.querySelector('form').reset(); d.close(); });
 });

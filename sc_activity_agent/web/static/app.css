@@ -35,9 +35,13 @@ button:focus-visible,a.btn:focus-visible,input:focus-visible,select:focus-visibl
 button.primary,a.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 button.danger,a.btn.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
 button.danger:hover,a.btn.danger:hover{background:var(--bad-bg)}
-details.adder summary{cursor:pointer}details.adder[open] summary{margin-bottom:10px}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);padding:18px 20px;width:min(520px,92vw)}dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog form{display:flex;flex-direction:column;gap:14px;margin:0}dialog h3{margin-bottom:12px}
 button.kill,a.btn.kill{background:var(--bad);color:var(--accent-fg);border-color:var(--bad);font-weight:600}
-button.sm,a.btn.sm{font-size:13px}   /* same height as every other button; only the type is a little smaller */
+/* Button rules (0.39.0): primary = the one action that commits a form (Save, Add, Run); plain = everything else, including openers, Reload, Refresh, Search;
+   danger (outline) = starts something destructive (Remove, Cancel WO, Reset); kill (solid) = the last confirm of an irreversible action. .sm changes nothing: every button is the same size. */
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.foot{display:flex;justify-content:flex-end;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}.foot.split{justify-content:space-between}
 .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface2)}
 .pill.good{background:var(--good-bg);color:var(--good);border-color:transparent}
 .pill.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
@@ -111,13 +115,13 @@ label.chk input{margin-top:3px}
 ol.steps{display:flex;flex-direction:column;gap:18px;padding-left:22px;margin:0}
 ol.steps li>form{margin-top:8px}
 ol.steps li>form.tg{margin-top:10px}
-form.tg>button{align-self:flex-start}
+form.tg>button{align-self:flex-end}
 ol.steps li.ok::marker{color:var(--good);font-weight:700}
 ol.steps button{white-space:nowrap}
 ol.steps .done{margin-top:6px;font-weight:600;color:var(--good)}
 ol.steps .done::before{content:"\2713 "}
 tr[hidden]{display:none}
-.find{display:flex;gap:10px;align-items:center;min-width:0}.find input[type=search],.find input[type=text]{flex:1;min-width:0}.row>.find{flex:1 1 260px}
+.find{display:flex;gap:10px;align-items:center;min-width:0}.find input[type=search],.find input[type=text],.find input[type=password]{flex:1;min-width:0}.row>.find{flex:1 1 260px}
 textarea{font:inherit;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;width:100%;resize:vertical;display:block}
 .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding-top:8px}
 .pager:empty{display:none}
@@ -133,8 +137,10 @@ input[type=number],input[type=time]{width:auto}input.w5{width:5em}input.w6{width
 button.link{background:none;border:0;padding:0 4px;color:var(--accent);height:auto}
 .users .acts{justify-content:flex-end}
 .bad-text{color:var(--bad)}
-.users .lbl{display:flex;gap:6px;align-items:center}
-.users .lbl input{width:115px}.users td,.users th{padding-inline:6px}.users .cut{max-width:17ch}
+.users .lbl{display:flex;gap:6px;align-items:center}.users td.acts-c{white-space:nowrap}
+.users{table-layout:fixed;min-width:780px}.users td,.users th{padding-inline:6px}.users .cut{display:block;max-width:100%}
+.users .lbl input{flex:1;min-width:0;width:auto}.users .perm,.users td.dash form{display:flex;gap:6px;align-items:center}.users .perm .cut,.users td.dash .cut{flex:0 1 auto;min-width:0}
+.users details.ms summary{min-width:0}
 .users td,.users th{white-space:nowrap}.users td.dash{min-width:0}.users summary.none{color:var(--bad)}
 details.ms{position:relative}
 details.ms summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:6px;padding:0 9px;height:var(--ctl);align-items:center;white-space:nowrap;background:var(--surface);min-width:150px;display:flex;justify-content:space-between;gap:8px}

@@ -206,6 +206,7 @@ Requested by Zac as a sweep, so the lenses were his: dates, control height, WO l
 | No search on Dashboard, Errors; Locations search narrow and exact-match only. | Fuzzy search on all three. |
 | Paste-to-add label and hint mushed together, box overlapping the button; Refresh now loose under the text. | Label, hint, box and button stack; Refresh now sits in the section header. |
 | Test instance under Connections; Backups in KB; Factory reset was a solid red bold button. | Moved to Settings > System; MB; quiet red outline "Reset..." button. |
+| Add connection and Add user were inline forms that pushed tables down; buttons mixed blue, plain and red without a rule; Settings footers and card actions sat in different places. | Both are modal `<dialog>`s; one button system (primary, plain, `danger`, `kill`) documented in `app.css`; `.foot` and `.actions` place Save bottom right and card actions top right; fixed-column users tables. |
 
 ### Backlog
 
