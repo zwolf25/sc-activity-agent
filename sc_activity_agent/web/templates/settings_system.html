@@ -14,7 +14,7 @@
 
 <div class="card"><div class="row"><h3>Backups</h3><form method="post" action="/backup"><button>Back up now</button></form></div>
 <p>A copy of the database (settings, connections, plans) is saved before every update and every clean-up run. The last 10 are kept in the <code>backups</code> folder of this instance's data folder.</p>
-{% if backups %}<table data-page="10"><caption class="sr">Backups</caption><thead><tr><th>File</th><th class="num">Size</th><th>Saved</th><th></th></tr></thead><tbody>{% for n, mb, when in backups %}<tr><td>{{ n }}</td><td class="num">{{ mb }} MB</td><td>{{ when }}</td><td><a href="/restore/{{ n }}">Restore...</a></td></tr>{% endfor %}</tbody></table>
+{% if backups %}<table data-page="10"><caption class="sr">Backups</caption><thead><tr><th>File</th><th class="num">Size</th><th>Saved</th><th></th></tr></thead><tbody>{% for n, mb, when in backups %}<tr><td>{{ n }}</td><td class="num">{{ mb }} MB</td><td>{{ when }}</td><td><a class="btn sm" href="/restore/{{ n }}">Restore...</a></td></tr>{% endfor %}</tbody></table>
 <p>Restore works while the agent runs: it pauses, finishes its current step, saves the current database, then loads the backup. Use backups from this instance only. To move to another machine, copy the whole data folder.</p>{% endif %}</div>
 <div class="card"><div class="row"><h3>Updates and support</h3><div class="actions"><form method="post" action="/check-update"><button>Check for updates</button></form>
 <button type="button" id="diag">Copy diagnostics</button></div></div>

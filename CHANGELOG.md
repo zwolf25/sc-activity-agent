@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.39.1 - 2027-01-01
+- Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
+- Changed: on Connections each card title is one line, with the Client ID and Provider ID on a second line, so Remove no longer wraps. Add connection moved to the top right of the page; the Subscriber option is greyed out once you have a Subscriber (only one is allowed, Providers are unlimited), and Provider is preselected.
+- Changed: Restore on Settings > System is a button. Any text that is cut short anywhere in the console shows in full when you hover it.
+- Fixed: a Provider user's Permissions said "Not read yet" forever, because ServiceChannel's profile was read only for Subscriber users or after a refusal. Pressing Test now reads it.
+
 ## v0.39.0 - 2027-01-01
 - Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
 - Changed: every date and time in the console, alerts and command line now reads like "Fri Jan 01, 9:04 pm" (12-hour clock with am/pm). Behavior hours and Demo cleanup windows use am/pm too.

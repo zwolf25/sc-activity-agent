@@ -39,6 +39,7 @@ def test_add_connection_encrypts_secret_and_lists_user_without_password(tmp_path
     assert "topsecret" not in raw
     page = c.get("/connections").text
     assert "alice" in page and "pw123" not in page and "topsecret" not in page and "SB2" in page
+    assert 'disabled>Subscriber (already added)' in page and '<div class="ch">' in page
     assert '<dialog id="add-conn"' in page and '<dialog id="add-user-1"' in page and 'data-open="add-user-1"' in page
 
 

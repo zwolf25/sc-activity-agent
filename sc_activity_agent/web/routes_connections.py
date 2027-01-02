@@ -152,6 +152,10 @@ def register(app, db, missing_actions, no_tech, page, rt, store):
         try:
             ScApp(store.get("env"), u["client_id"], store.dec(u["client_secret"])).token(u["username"], store.dec(u["password"]))
             msg = f"{u['username']}: connection OK"
+            try:
+                rt.approval_limit(u, "InvoiceLimit", fresh=True)   # fills Permissions (providers are otherwise read only after a refusal)
+            except Exception:
+                pass
         except (ScError, OSError) as e:
             why = f"Could not reach ServiceChannel: {e}" if isinstance(e, OSError) else str(getattr(e, "body", None) or e)
             msg = f"{u['username']}: {why}. {hint(why)}".strip()

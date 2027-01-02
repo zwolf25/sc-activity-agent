@@ -165,3 +165,4 @@ button.dirty::after{content:" \2022"/""}
 .attn .d{width:8px;height:8px;border-radius:50%;flex:none;background:var(--warn)}.attn li.bad .d{background:var(--bad)}.attn .t{flex:1;min-width:0}.attn form{margin:0}
 .attn summary,.gaps summary{cursor:pointer;font-size:13px}.attn details>ul{margin-top:0}.gaps{font-size:13px;color:var(--muted);margin:0 2px}.gaps p{margin:6px 0}
 @media(max-width:720px){.attn li{flex-wrap:wrap}.attn .t{flex-basis:calc(100% - 20px)}}
+.ch{min-width:0}.ch h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch .mono{font-size:12px;margin-top:2px}.users .acts{flex-wrap:nowrap}

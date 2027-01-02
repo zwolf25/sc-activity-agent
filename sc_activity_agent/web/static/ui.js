@@ -47,3 +47,6 @@ document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('click', e => { if (e.target === d) d.close(); });
   d.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { d.querySelector('form') && d.querySelector('form').reset(); d.close(); });
 });
+
+// Any cut-off text gets its full text on hover.
+document.addEventListener('mouseover',e=>{const t=e.target.closest('.cut,td,summary,h3,.pill');if(t&&!t.title&&t.scrollWidth>t.clientWidth)t.title=t.textContent.trim()});
