@@ -761,6 +761,16 @@ def test_errors_search_filters_all_three_tables_and_wo_number_is_not_a_link(tmp_
     assert "Invalid location" in t and "Rate limited" not in t
 
 
+def test_audit_and_cleanup_search_is_fuzzy(tmp_path):
+    s, c = client(tmp_path)
+    s.db.execute("INSERT INTO work_orders(id,sc_id,location,trade,state,created_at) VALUES(1,999,'HQ-NYC','HVAC','active',0)")
+    s.db.execute("INSERT INTO work_orders(id,sc_id,location,trade,state,created_at) VALUES(2,888,'Store 5','Plumbing','active',0)")
+    s.db.commit()
+    t = c.get("/cleanup?q=plumbng").text
+    assert "Store 5" in t and "HQ-NYC" not in t
+    assert c.get("/audit?q=zzznomatch").status_code == 200 and "data-auto" in c.get("/audit").text
+
+
 def test_time_format_is_12_hour_am_pm_everywhere():
     import datetime as dt
     from sc_activity_agent.timefmt import clock, clock_text, fuzzy, stamp_dt

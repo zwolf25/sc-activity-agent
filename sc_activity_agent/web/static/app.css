@@ -166,3 +166,6 @@ button.dirty::after{content:" \2022"/""}
 .attn summary,.gaps summary{cursor:pointer;font-size:13px}.attn details>ul{margin-top:0}.gaps{font-size:13px;color:var(--muted);margin:0 2px}.gaps p{margin:6px 0}
 @media(max-width:720px){.attn li{flex-wrap:wrap}.attn .t{flex-basis:calc(100% - 20px)}}
 .ch{min-width:0}.ch h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch .mono{font-size:12px;margin-top:2px}.users .acts{flex-wrap:nowrap}
+.tip{position:fixed;z-index:50;max-width:360px;padding:6px 10px;background:var(--surface2);color:var(--fg);border:1px solid var(--line);border-radius:6px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;overflow-wrap:anywhere}.tip[hidden]{display:none}
+/* B-164: a finger-sized hit area on phones for small links and icon buttons (layout unchanged on desktop) */
+@media(max-width:720px){a.ext,button.link{min-width:32px;min-height:32px;align-items:center;justify-content:center}.attn a,.attn button,td>a,.row>a{display:inline-flex;align-items:center;min-height:32px}}

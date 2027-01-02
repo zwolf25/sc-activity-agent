@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.39.2 - 2027-01-01
+- Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
+- Added: the Audit log and Cleanup tables have the same filter-as-you-type search that forgives typos as Dashboard, Errors and Locations. The Audit log now searches every column across the last 2,000 calls.
+- Changed: on phones, small links and icon buttons (WO arrow, Hide, Back to the dashboard, refresh icon) get a finger-sized tap area. Connections and Dashboard fit a 390 px screen; tables scroll inside their card.
+- Fixed: hover text on Connections (Permissions, Dashboard) and other cut-off fields did not show up in some browsers. The console now draws its own hover box, instantly, under the text.
+
 ## v0.39.1 - 2027-01-01
 - Updating pauses the agent briefly while it backs up, installs and restarts on its own, then resumes. Plans already saved run as before.
 - Changed: on Connections each card title is one line, with the Client ID and Provider ID on a second line, so Remove no longer wraps. Add connection moved to the top right of the page; the Subscriber option is greyed out once you have a Subscriber (only one is allowed, Providers are unlimited), and Provider is preselected.

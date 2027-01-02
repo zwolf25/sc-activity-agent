@@ -17,7 +17,7 @@ from markupsafe import Markup, escape
 from .. import assets, caps, smoke
 from .. import __version__, status, update
 from ..client import ScApp
-from ..timefmt import clock_text, stamp_dt
+from ..timefmt import clock_text, fuzzy, stamp_dt
 from ..hints import hint  # noqa: F401  (tests import it from here)
 
 # what a user can be set to do, by connection side: key, label (users.can_do stores the keys; they match handlers.ACTION values)
@@ -181,13 +181,13 @@ def create_app(store, engine=None, rt=None):
 
     @app.get("/audit")
     def audit(request: Request, q: str = "", failed: str = ""):
-        like = f"%{q}%"
         rows = db.execute("SELECT l.*, (SELECT label FROM users u WHERE u.username=l.user LIMIT 1) AS label FROM api_log l "
-                          "WHERE (?='' OR user LIKE ? OR path LIKE ? OR action LIKE ? OR CAST(sc_wo AS TEXT) LIKE ?) "
-                          "AND (?='' OR http>=400 OR http IS NULL OR http=0) ORDER BY id DESC LIMIT 200",
-                          (q, like, like, like, like, failed)).fetchall()
+                          "WHERE (?='' OR http>=400 OR http IS NULL OR http=0) ORDER BY id DESC LIMIT ?", (failed, 2000 if q else 200)).fetchall()
         z = ZoneInfo(store.get("tz", "America/New_York"))
-        return page(request, "audit", rows=[dict(r, when=stamp(r["ts"], z)) for r in rows], q=q, failed=failed)
+        rows = [dict(r, when=stamp(r["ts"], z)) for r in rows]
+        if q:   # fuzzy keyword search over every column shown, across the last 2000 calls
+            rows = [r for r in rows if fuzzy(q, r["when"], r["role"], r["user"], r["label"], r["sc_wo"], r["action"], r["method"], r["path"], r["http"])][:200]
+        return page(request, "audit", rows=rows, q=q, failed=failed)
 
     @app.get("/stage")
     def stage_list(request: Request, s: str = ""):

@@ -24,6 +24,7 @@
 {% if env == 'prod' %}<div class="card"><h3>Demo cleanup</h3><p>For a demo, training or test environment that has filled up with old records: it clears old work orders, proposals and invoices the agent did not create, at all of your Subscriber's locations. It starts with a preview that changes nothing.</p>
 <a class="btn" href="/demo-cleanup">Demo cleanup...</a></div>{% endif %}
 <h3>Work orders the agent created</h3>
+<form method="get" class="find"><input type="search" name="q" value="{{ q }}" placeholder="Search WO, location, trade or state" aria-label="Search work orders" data-auto></form>
 <div class="card tbl"><table data-page="10"><caption class="sr">Idle work orders</caption><thead><tr><th>WO</th><th>Created</th><th>Location</th><th>Trade</th><th>State</th><th></th></tr></thead><tbody>
 {% for r in rows %}<tr><td class="mono">{{ r.sc_id }}{{ wo_link(r.sc_id) }}</td><td class="mono">{{ r.when }}</td><td>{{ r.location }}</td><td>{{ r.trade }}</td><td>{{ r.state }}</td><td>{% if r.state != 'cancelled' %}<form method="post" action="/cleanup/{{ r.id }}/cancel"><button class="sm danger">Cancel WO</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">No work orders created yet.</td></tr>{% endfor %}
 </tbody></table></div>{% endblock %}

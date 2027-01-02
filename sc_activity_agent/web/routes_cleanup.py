@@ -7,19 +7,22 @@ from fastapi.responses import RedirectResponse
 
 from .. import cleanup as cleanup_mod
 from ..client import ScError
+from ..timefmt import fuzzy
 from ..handlers import cancel_wo
 
 
 def register(app, store, rt, db, page, background, stamp):
     @app.get("/cleanup")
-    def cleanup(request: Request, msg: str = ""):
+    def cleanup(request: Request, msg: str = "", q: str = ""):
         z = ZoneInfo(store.get("tz", "America/New_York"))
         rows = [dict(r, when=stamp(r["created_at"], z))
                 for r in db.execute("SELECT * FROM work_orders ORDER BY created_at DESC LIMIT 500")]
+        if q:   # fuzzy keyword search over the columns shown
+            rows = [r for r in rows if fuzzy(q, r["sc_id"], r["when"], r["location"], r["trade"], r["state"])]
         prev = store.get("cleanup_preview")
         if prev:
             prev = {**prev, "when": stamp(prev["at"], z), "items": [dict(i, when=stamp(i["updated"], z)) for i in prev["items"]]}
-        return page(request, "cleanup", rows=rows, msg=msg, cfg=cleanup_mod.settings(store), env=store.get("env"), prev=prev, runstate=store.get("cleanup_run"))
+        return page(request, "cleanup", rows=rows, msg=msg, q=q, cfg=cleanup_mod.settings(store), env=store.get("env"), prev=prev, runstate=store.get("cleanup_run"))
 
     @app.post("/cleanup/preview")
     def cleanup_preview(days: int = Form(14), protect: str = Form("do not touch")):

@@ -48,5 +48,12 @@ document.querySelectorAll('dialog').forEach(d => {
   d.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { d.querySelector('form') && d.querySelector('form').reset(); d.close(); });
 });
 
-// Any cut-off text gets its full text on hover.
-document.addEventListener('mouseover',e=>{const t=e.target.closest('.cut,td,summary,h3,.pill');if(t&&!t.title&&t.scrollWidth>t.clientWidth)t.title=t.textContent.trim()});
+// Hover text: native title tooltips are slow and flaky, so show our own at once. Cut-off text (.cut, cells, pills) gets its full text.
+(()=>{const tip=document.createElement('div');tip.className='tip';tip.hidden=true;document.body.appendChild(tip);let cur=null;
+const hide=()=>{tip.hidden=true;cur=null};
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[title],[data-tip],.cut,td,summary,h3,.pill');if(!t)return hide();
+if(t.title){t.dataset.tip=t.title;t.removeAttribute('title')}
+if(!t.dataset.tip&&t.scrollWidth>t.clientWidth)t.dataset.tip=t.textContent.trim();
+if(!t.dataset.tip)return hide();if(t===cur)return;cur=t;tip.textContent=t.dataset.tip;tip.hidden=false;
+const r=t.getBoundingClientRect(),w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';tip.style.top=(r.bottom+6+tip.offsetHeight>innerHeight?r.top-tip.offsetHeight-6:r.bottom+6)+'px'});
+document.addEventListener('scroll',hide,true);document.addEventListener('mouseleave',hide)})();

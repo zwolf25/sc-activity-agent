@@ -211,3 +211,7 @@ Requested by Zac as a sweep, so the lenses were his: dates, control height, WO l
 ### Backlog
 
 B-165 (phone check of the new Connections layout, the users table still scrolls sideways under about 900 px), B-166 (same Search pattern on Audit log and Cleanup tables, which filter only by their own box).
+
+## Round 10 (0.39.2, 2027-01-01)
+
+Shipped B-164, B-165, B-166. Measured at 390 px in iframes on a scratch instance: no page-level sideways scroll on Connections, Dashboard, Audit log or Cleanup (page width 386 px); the users table scrolls inside its card. Tap targets under 28 px: only the screen-reader skip link and one inline banner link remain, both fine. Audit log and Cleanup got the fuzzy search box. The window could not be resized below 606 px, so this was not a real phone; a real-device look is still worth one pass.
